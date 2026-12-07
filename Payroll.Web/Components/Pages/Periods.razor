@@ -1,0 +1,38 @@
+@page "/periods"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Owner")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Payroll.Domain
+@using Payroll.Web.Data
+@inject ApplicationDbContext Db
+
+<PageTitle>Pay periods · Payroll Engine</PageTitle>
+<section class="page-head"><div><p class="eyebrow">PAYROLL / CUTOFF CALENDAR</p><h1>Pay periods</h1><p class="lead">Set up semi-monthly cutoffs and record attendance numbers.</p></div></section>
+<div class="work-grid">
+<section class="form-panel"><h2>Open a cutoff</h2>
+<EditForm Model="form" OnValidSubmit="SaveAsync"><DataAnnotationsValidator />
+<label>Cutoff number<InputSelect @bind-Value="form.CutoffNumber"><option value="1">First cutoff</option><option value="2">Second cutoff</option></InputSelect></label>
+<div class="form-row"><label>Starts<InputDate @bind-Value="form.Start" /></label><label>Ends<InputDate @bind-Value="form.End" /></label></div>
+<label>Pay date<InputDate @bind-Value="form.PayDate" /></label><label>Working days<InputNumber @bind-Value="form.WorkingDays" min="1" /></label>
+<button class="primary-button" type="submit">Create period</button></EditForm>
+@if (message is not null) { <p role="status">@message</p> }
+</section>
+<section class="list-panel"><div class="section-heading"><div><h2>Cutoff periods</h2><p>Attendance entry is available while a run is in Draft.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Coverage</th><th>Cutoff</th><th>Pay date</th><th>Workdays</th><th>State</th></tr></thead><tbody>
+@foreach (var p in periods) { <tr><td>@p.StartDate.ToString("dd MMM") – @p.EndDate.ToString("dd MMM yyyy")</td><td>@p.CutoffNumber</td><td>@p.PayDate.ToString("dd MMM yyyy")</td><td>@p.WorkingDays</td><td>@p.State</td></tr> }
+</tbody></table></div></section></div>
+
+<section class="list-panel attendance-panel"><h2>Attendance numbers</h2><p>Enter paid working days manually. The app does not track attendance.</p>
+<div class="form-row attendance-controls"><label>Period<InputSelect @bind-Value="selectedPeriodId"><option value="">Choose a draft cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy")</option>}</InputSelect></label><button class="secondary-button" @onclick="LoadAttendanceAsync">Load employees</button></div>
+@if (attendanceRows.Count > 0) { <EditForm Model="this" OnValidSubmit="SaveAttendanceAsync"><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Paid days</th><th>Override reason (optional)</th></tr></thead><tbody>@foreach(var row in attendanceRows){<tr><td>@row.Name</td><td><InputNumber @bind-Value="row.PaidDays" min="0" max="@row.WorkingDays" /></td><td><InputText @bind-Value="row.Reason" /></td></tr>}</tbody></table></div><button class="primary-button" type="submit">Save attendance</button></EditForm> }</section>
+
+@code {
+ private List<PayPeriod> periods=[]; private List<Employee> employees=[]; private List<AttendanceRow> attendanceRows=[]; private Guid? selectedPeriodId; private string? message; private PeriodForm form=new();
+ protected override async Task OnInitializedAsync()=>periods=await Db.PayPeriods.AsNoTracking().OrderByDescending(x=>x.StartDate).ToListAsync();
+ private async Task SaveAsync(){if(form.CutoffNumber is <1 or >2||form.End<form.Start||form.WorkingDays<1){message="Check the cutoff dates, number, and working days.";return;}if(await Db.PayPeriods.AnyAsync(x=>x.StartDate==DateOnly.FromDateTime(form.Start)&&x.EndDate==DateOnly.FromDateTime(form.End))){message="This cutoff already exists.";return;}Db.PayPeriods.Add(new(){StartDate=DateOnly.FromDateTime(form.Start),EndDate=DateOnly.FromDateTime(form.End),PayDate=DateOnly.FromDateTime(form.PayDate),CutoffNumber=form.CutoffNumber,WorkingDays=form.WorkingDays});await Db.SaveChangesAsync();message="Cutoff created.";periods=await Db.PayPeriods.AsNoTracking().OrderByDescending(x=>x.StartDate).ToListAsync();}
+ private async Task LoadAttendanceAsync(){if(selectedPeriodId is null)return;employees=await Db.Employees.Where(x=>x.Active).OrderBy(x=>x.FamilyName).ToListAsync();var p=periods.Single(x=>x.Id==selectedPeriodId);var existing=await Db.AttendanceRecords.Where(x=>x.PayPeriodId==p.Id).ToDictionaryAsync(x=>x.EmployeeId);attendanceRows=employees.Select(e=>new AttendanceRow{EmployeeId=e.Id,Name=$"{e.GivenName} {e.FamilyName}",PaidDays=existing.TryGetValue(e.Id,out var a)?a.PaidDays:p.WorkingDays,WorkingDays=p.WorkingDays,Reason=existing.TryGetValue(e.Id,out a)?a.OverrideReason:null}).ToList();}
+ private async Task SaveAttendanceAsync(){if(selectedPeriodId is null)return;var p=await Db.PayPeriods.SingleAsync(x=>x.Id==selectedPeriodId);if(p.State!=PayrollState.Draft){message="Attendance is locked after review begins.";return;}foreach(var row in attendanceRows){if(row.PaidDays<0||row.PaidDays>p.WorkingDays){message=$"Paid days for {row.Name} must be between zero and {p.WorkingDays}.";return;}var item=await Db.AttendanceRecords.SingleOrDefaultAsync(x=>x.EmployeeId==row.EmployeeId&&x.PayPeriodId==p.Id);if(item is null)Db.AttendanceRecords.Add(new(){EmployeeId=row.EmployeeId,PayPeriodId=p.Id,PaidDays=row.PaidDays,OverrideReason=row.Reason,EnteredBy="owner"});else{item.PaidDays=row.PaidDays;item.OverrideReason=row.Reason;item.EnteredAt=DateTimeOffset.UtcNow;}}await Db.SaveChangesAsync();message="Attendance saved.";}
+ private sealed class PeriodForm{public int CutoffNumber{get;set;}=1;public DateTime Start{get;set;}=DateTime.Today;public DateTime End{get;set;}=DateTime.Today;public DateTime PayDate{get;set;}=DateTime.Today;public int WorkingDays{get;set;}=10;}
+ private sealed class AttendanceRow{public Guid EmployeeId{get;set;}public string Name{get;set;}="";public int PaidDays{get;set;}public int WorkingDays{get;set;}public string? Reason{get;set;}}
+}
