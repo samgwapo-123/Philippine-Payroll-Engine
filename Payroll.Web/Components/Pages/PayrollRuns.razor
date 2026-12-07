@@ -24,7 +24,7 @@
 @code {
  private List<PayPeriod> periods=[];private List<PayrollEntry> history=[];private List<PreviewRow> rows=[];private PayPeriod? selected;private Guid? selectedId;private string? message;
  protected override async Task OnInitializedAsync(){periods=await Db.PayPeriods.AsNoTracking().OrderByDescending(x=>x.StartDate).ToListAsync();history=await Db.PayrollEntries.Include(x=>x.Employee).Include(x=>x.PayPeriod).AsNoTracking().OrderByDescending(x=>x.PayPeriod.PayDate).ToListAsync();}
- private async Task LoadPreviewAsync(){selected=selectedId is null?null:await Db.PayPeriods.SingleOrDefaultAsync(x=>x.Id==selectedId);rows=[];if(selected is null)return;var attendance=await Db.AttendanceRecords.Include(x=>x.Employee).Where(x=>x.PayPeriodId==selected.Id).ToListAsync();rows=attendance.Select(a=>new PreviewRow{EmployeeId=a.EmployeeId,EmployeeName=$"{a.Employee.GivenName} {a.Employee.FamilyName}",PaidDays=a.PaidDays,Gross=decimal.Round(a.Employee.MonthlySalary*a.PaidDays/selected.WorkingDays,2),State=Db.PayrollEntries.Where(e=>e.EmployeeId==a.EmployeeId&&e.PayPeriodId==selected.Id).Select(e=>(PayrollState?)e.State).FirstOrDefault()?.ToString()??"Not calculated"}).ToList();}
+ private async Task LoadPreviewAsync(){selected=selectedId is null?null:await Db.PayPeriods.SingleOrDefaultAsync(x=>x.Id==selectedId);rows=[];if(selected is null)return;var attendance=await Db.AttendanceRecords.Include(x=>x.Employee).Where(x=>x.PayPeriodId==selected.Id).ToListAsync();rows=attendance.Select(a=>new PreviewRow{EmployeeId=a.EmployeeId,EmployeeName=$"{a.Employee.GivenName} {a.Employee.FamilyName}",PaidDays=a.PaidDays,Gross=decimal.Round((a.Employee.MonthlySalary/2m)*a.PaidDays/selected.WorkingDays,2,MidpointRounding.ToEven),State=Db.PayrollEntries.Where(e=>e.EmployeeId==a.EmployeeId&&e.PayPeriodId==selected.Id).Select(e=>(PayrollState?)e.State).FirstOrDefault()?.ToString()??"Not calculated"}).ToList();}
  private async Task SubmitAsync(){if(selected is null)return;selected.State=PayrollState.ForReview;await Db.SaveChangesAsync();await LoadAsync();message="Payroll submitted for review.";}
  private async Task ApproveAsync(){
   if(selected is null)return;
@@ -41,7 +41,7 @@
   var user=(await Authentication.GetAuthenticationStateAsync()).User;var approver=user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value??"";
   var entries=new List<PayrollEntry>();
   foreach(var row in attendance){
-   var gross=decimal.Round(row.Employee.MonthlySalary*row.PaidDays/selected.WorkingDays,2,MidpointRounding.ToEven);
+   var gross=decimal.Round((row.Employee.MonthlySalary/2m)*row.PaidDays/selected.WorkingDays,2,MidpointRounding.ToEven);
    var result=calculator.Calculate(gross,row.Employee.MonthlySalary,row.Employee.MonthlySalary,row.Employee.MonthlySalary,selected.CutoffNumber==2,effective);
    var ruleVersions=string.Join(", ",selectedRules.Select(x=>$"{x.Key}:{x.Value.Version}"));
    var snapshot=JsonSerializer.Serialize(new{employeeId=row.EmployeeId,employeeNumber=row.Employee.EmployeeNumber,salary=row.Employee.MonthlySalary,workingDays=selected.WorkingDays,paidDays=row.PaidDays,ruleVersions,components=result.Components,sss=result.Components.Single(x=>x.Name=="Sss").EmployeeAmount,philHealth=result.Components.Single(x=>x.Name=="PhilHealth").EmployeeAmount,pagIbig=result.Components.Single(x=>x.Name=="PagIbig").EmployeeAmount,rounding="two decimals, midpoint to even",approvedBy=approver,approvedAt=DateTimeOffset.UtcNow});

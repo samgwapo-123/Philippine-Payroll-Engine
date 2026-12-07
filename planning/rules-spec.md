@@ -27,9 +27,9 @@ The previously considered ₱90,000 13th-month/other-benefits threshold and de m
 
 For a monthly salary `M`, cutoff working days `W`, and attended/paid working days `A`, proposed basic pay is:
 
-`cutoff basic pay = M × (A ÷ W)`
+`cutoff basic pay = (M ÷ 2) × (A ÷ W)`
 
-This prorates the monthly salary across the working days in that cutoff. This is a **documented company-policy assumption**, not a universal statutory formula. The client must approve whether paid absences/holidays count in `A`, and the exact attendance inputs. Validate `W > 0`, `0 ≤ A ≤ W`, and require an owner correction/override with reason for exceptional cases. Unusual changes from the previous cutoff should be flagged for review.
+This treats half the monthly salary as the full-pay amount for each of two semi-monthly cutoffs, then prorates that half by the cutoff's attendance. This matches the P30,000 monthly salary / P15,000 full-cutoff example below. It is a **documented company-policy assumption**, not a universal statutory formula. The client must approve whether paid absences/holidays count in `A`, and the exact attendance inputs. Validate `W > 0`, `0 ≤ A ≤ W`, and require an owner correction/override with reason for exceptional cases. Unusual changes from the previous cutoff should be flagged for review.
 
 ## Absence and lateness policy
 

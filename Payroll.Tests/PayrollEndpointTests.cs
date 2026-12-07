@@ -1,0 +1,140 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Payroll.Domain;
+using Payroll.Web.Data;
+
+namespace Payroll.Tests;
+
+public sealed class PayrollEndpointTests
+{
+    [Fact]
+    public async Task ReleasedPayslipEndpointReturnsOnlyTheRequestingEmployeesPdf()
+    {
+        using var factory = new PayrollWebFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var records = await SeedPayslipsAsync(factory.Services);
+
+        var ownRequest = new HttpRequestMessage(HttpMethod.Get, $"/payslips/{records.EmployeeAReleasedId}/pdf");
+        ownRequest.Headers.Add("X-Test-User", "employee-a");
+        using var ownResponse = await client.SendAsync(ownRequest);
+        Assert.Equal(HttpStatusCode.OK, ownResponse.StatusCode);
+        Assert.Equal("application/pdf", ownResponse.Content.Headers.ContentType?.MediaType);
+        var pdf = await ownResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdf, 0, 5));
+
+        using var otherResponse = await GetAsEmployeeAsync(client, records.EmployeeBReleasedId, "employee-a");
+        Assert.Equal(HttpStatusCode.Forbidden, otherResponse.StatusCode);
+
+        using var ownerResponse = await GetAsEmployeeAsync(client, records.EmployeeBReleasedId, "owner");
+        Assert.Equal(HttpStatusCode.OK, ownerResponse.StatusCode);
+
+        using var unreleasedResponse = await GetAsEmployeeAsync(client, records.EmployeeADraftId, "employee-a");
+        Assert.Equal(HttpStatusCode.Forbidden, unreleasedResponse.StatusCode);
+
+        using var anonymousResponse = await client.GetAsync($"/payslips/{records.EmployeeAReleasedId}/pdf");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsEmployeeAsync(HttpClient client, Guid entryId, string userId)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/payslips/{entryId}/pdf");
+        request.Headers.Add("X-Test-User", userId);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<PayslipIds> SeedPayslipsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userA = new ApplicationUser { Id = "employee-a", UserName = "employee-a", NormalizedUserName = "EMPLOYEE-A", EmailConfirmed = true };
+        var userB = new ApplicationUser { Id = "employee-b", UserName = "employee-b", NormalizedUserName = "EMPLOYEE-B", EmailConfirmed = true };
+        db.Users.AddRange(userA, userB);
+
+        var employeeA = new Employee { EmployeeNumber = "CAF-E2E-001", GivenName = "Mina", FamilyName = "Sample", ApplicationUserId = userA.Id, EmploymentStart = new DateOnly(2025, 1, 1), MonthlySalary = 30_000m };
+        var employeeB = new Employee { EmployeeNumber = "CAF-E2E-002", GivenName = "Ari", FamilyName = "Sample", ApplicationUserId = userB.Id, EmploymentStart = new DateOnly(2025, 1, 1), MonthlySalary = 30_000m };
+        var period = new PayPeriod { StartDate = new DateOnly(2025, 6, 16), EndDate = new DateOnly(2025, 6, 30), PayDate = new DateOnly(2025, 6, 30), CutoffNumber = 2, WorkingDays = 10, State = PayrollState.Released };
+        db.PayPeriods.Add(period);
+
+        var releasedA = CreateEntry(employeeA, period, PayrollState.Released);
+        var draftA = CreateEntry(employeeA, period, PayrollState.Draft);
+        var releasedB = CreateEntry(employeeB, period, PayrollState.Released);
+        db.PayrollEntries.AddRange(releasedA, draftA, releasedB);
+        await db.SaveChangesAsync();
+        return new(releasedA.Id, draftA.Id, releasedB.Id);
+    }
+
+    private static PayrollEntry CreateEntry(Employee employee, PayPeriod period, PayrollState state) => new()
+    {
+        Employee = employee,
+        PayPeriod = period,
+        State = state,
+        GrossPay = 15_000m,
+        EmployeeDeductions = 2_769.95m,
+        EmployerContributions = 3_980m,
+        WithholdingTax = 319.95m,
+        NetPay = 12_230.05m,
+        SnapshotJson = "{\"sss\":1500,\"philHealth\":750,\"pagIbig\":200,\"ruleVersions\":\"verified-fixtures\"}",
+        ApprovedBy = "owner",
+        ApprovedAt = DateTimeOffset.UtcNow,
+        ReleasedAt = state == PayrollState.Released ? DateTimeOffset.UtcNow : null
+    };
+
+    private sealed record PayslipIds(Guid EmployeeAReleasedId, Guid EmployeeADraftId, Guid EmployeeBReleasedId);
+
+    private sealed class PayrollWebFactory : WebApplicationFactory<Program>
+    {
+        private readonly string contentRoot = Path.Combine(Path.GetTempPath(), $"ph-payroll-e2e-{Guid.NewGuid():N}");
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            Directory.CreateDirectory(contentRoot);
+            builder.UseEnvironment("Development");
+            builder.UseContentRoot(contentRoot);
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "" }));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "PayrollTest";
+                    options.DefaultChallengeScheme = "PayrollTest";
+                    options.DefaultForbidScheme = "PayrollTest";
+                }).AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("PayrollTest", _ => { });
+            });
+        }
+    }
+
+    private sealed class HeaderAuthenticationHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            var userId = Request.Headers["X-Test-User"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.FromResult(AuthenticateResult.NoResult());
+
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, userId),
+                new Claim(ClaimTypes.Name, userId),
+                new Claim(ClaimTypes.Role, userId == "owner" ? "Owner" : "Employee")
+            };
+            var identity = new ClaimsIdentity(claims, Scheme.Name);
+            var principal = new ClaimsPrincipal(identity);
+            var ticket = new AuthenticationTicket(principal, Scheme.Name);
+            return Task.FromResult(AuthenticateResult.Success(ticket));
+        }
+    }
+}

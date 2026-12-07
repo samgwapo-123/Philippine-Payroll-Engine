@@ -4,7 +4,7 @@ This plan tracks domain and integration acceptance. Source-verified statutory ex
 
 ## Domain unit tests (xUnit)
 
-- Basic-pay formula for a monthly salary across a semi-monthly cutoff's working days and attended/paid days; zero working days and attendance bounds.
+- Basic-pay formula uses one half of monthly salary as the full-pay base for each semi-monthly cutoff, prorated by attended/paid days; zero working days and attendance bounds.
 - Approved unpaid-absence policy and documented company-policy assumption; lateness is not supported.
 - Each SSS, PhilHealth, Pag-IBIG, and BIR calculator independently, using source-verified rule fixtures and boundary cases. Any value still marked `needs verification` cannot be treated as a golden expected result.
 - Verified semi-monthly example: ₱30,000 monthly basic salary, SSS/PhilHealth/Pag-IBIG employee shares, employer shares, Annex E withholding, net reconciliation, and cutoff-two deduction timing.

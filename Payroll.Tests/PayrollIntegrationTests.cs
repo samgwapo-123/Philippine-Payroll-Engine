@@ -92,6 +92,104 @@ public sealed class PayrollIntegrationTests
     }
 
     [Fact]
+    public async Task VerifiedCalculationPersistsThroughReviewApprovalReleaseAndPayrollReport()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var employee = new Employee
+        {
+            EmployeeNumber = "CAF-LIFE-001", GivenName = "Mina", FamilyName = "Sample",
+            EmploymentStart = new DateOnly(2025, 1, 1), MonthlySalary = 30_000m, Active = true
+        };
+        var period = new PayPeriod
+        {
+            StartDate = new DateOnly(2025, 6, 16), EndDate = new DateOnly(2025, 6, 30),
+            PayDate = new DateOnly(2025, 6, 30), CutoffNumber = 2, WorkingDays = 10
+        };
+        var attendance = new AttendanceRecord
+        {
+            Employee = employee, PayPeriod = period, PaidDays = 10,
+            EnteredBy = "owner", EnteredAt = DateTimeOffset.UtcNow
+        };
+        var rules = StatutoryRuleCatalog.CreateVerifiedSchedules()
+            .Where(rule => rule.Applies(period.PayDate) && !rule.NeedsVerification)
+            .GroupBy(rule => rule.Agency)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(rule => rule.EffectiveFrom).First());
+        var grossPay = new PayrollInput(employee.Id, employee.MonthlySalary,
+            new AttendanceInput(10, 10), new AttendanceInput(period.WorkingDays, attendance.PaidDays), period.PayDate)
+            .BasicPay(new AttendanceInput(period.WorkingDays, attendance.PaidDays));
+        var calculation = new PayrollCalculator(
+            [new ScheduleContributionCalculator(RuleAgency.Sss), new ScheduleContributionCalculator(RuleAgency.PhilHealth), new ScheduleContributionCalculator(RuleAgency.PagIbig)],
+            new ScheduleWithholdingCalculator())
+            .Calculate(grossPay, employee.MonthlySalary, employee.MonthlySalary, employee.MonthlySalary, true, rules);
+        var entry = new PayrollEntry
+        {
+            Employee = employee, PayPeriod = period, State = PayrollState.Draft,
+            GrossPay = calculation.GrossPay, EmployeeDeductions = calculation.EmployeeContributions + calculation.WithholdingTax,
+            EmployerContributions = calculation.EmployerContributions, WithholdingTax = calculation.WithholdingTax,
+            NetPay = calculation.NetPay
+        };
+        db.AddRange(employee, period, attendance, entry);
+        db.AuditLogs.Add(new AuditLog { ActorUserId = "owner", EntityType = "PayrollEntry", EntityId = entry.Id.ToString(), Action = "Drafted" });
+        await db.SaveChangesAsync();
+
+        var workflow = new PayrollWorkflow();
+        workflow.SubmitForReview();
+        entry.State = period.State = PayrollState.ForReview;
+        db.AuditLogs.Add(new AuditLog { ActorUserId = "owner", EntityType = "PayrollEntry", EntityId = entry.Id.ToString(), Action = "SubmittedForReview" });
+        await db.SaveChangesAsync();
+
+        var ruleVersions = System.Text.Json.JsonSerializer.Serialize(rules.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Version));
+        var trace = System.Text.Json.JsonSerializer.Serialize(calculation.Components);
+        var snapshot = new ApprovedPayrollSnapshot(Guid.NewGuid(), employee.Id, period.PayDate, employee.MonthlySalary,
+            period.WorkingDays, attendance.PaidDays, ruleVersions, trace, calculation.GrossPay,
+            entry.EmployeeDeductions, calculation.EmployerContributions, calculation.NetPay, "owner", DateTimeOffset.UtcNow);
+        workflow.Approve(snapshot);
+        entry.State = period.State = PayrollState.Approved;
+        entry.SnapshotJson = System.Text.Json.JsonSerializer.Serialize(snapshot);
+        entry.ApprovedAt = snapshot.ApprovedAt;
+        entry.ApprovedBy = snapshot.ApprovedBy;
+        db.PayrollApprovals.Add(new PayrollApproval { PayPeriodId = period.Id, ApproverUserId = "owner", ApprovedAt = snapshot.ApprovedAt });
+        db.AuditLogs.Add(new AuditLog { ActorUserId = "owner", EntityType = "PayrollEntry", EntityId = entry.Id.ToString(), Action = "Approved", AfterJson = entry.SnapshotJson });
+        await db.SaveChangesAsync();
+
+        workflow.Release();
+        entry.State = period.State = PayrollState.Released;
+        entry.ReleasedAt = DateTimeOffset.UtcNow;
+        db.AuditLogs.Add(new AuditLog { ActorUserId = "owner", EntityType = "PayrollEntry", EntityId = entry.Id.ToString(), Action = "Released" });
+        await db.SaveChangesAsync();
+
+        var persisted = await db.PayrollEntries.AsNoTracking().Include(item => item.Employee).Include(item => item.PayPeriod).SingleAsync(item => item.Id == entry.Id);
+        Assert.Equal(PayrollState.Released, persisted.State);
+        Assert.Equal("CAF-LIFE-001", persisted.Employee.EmployeeNumber);
+        Assert.Equal(PayrollState.Released, persisted.PayPeriod.State);
+        Assert.Equal(12_230.05m, persisted.NetPay);
+        Assert.Contains("SSS-2025-EE", persisted.SnapshotJson);
+        Assert.Equal(1, await db.AttendanceRecords.CountAsync(item => item.PayPeriodId == period.Id));
+        Assert.Equal(4, await db.AuditLogs.CountAsync(item => item.EntityId == entry.Id.ToString()));
+        Assert.Equal(1, await db.PayrollApprovals.CountAsync(item => item.PayPeriodId == period.Id));
+
+        var report = await db.PayrollEntries.AsNoTracking().Where(item => item.PayPeriodId == period.Id && (item.State == PayrollState.Approved || item.State == PayrollState.Released))
+            .GroupBy(item => item.PayPeriodId)
+            .Select(group => new
+            {
+                EmployeeShare = group.Sum(item => item.EmployeeDeductions - item.WithholdingTax),
+                Tax = group.Sum(item => item.WithholdingTax), EmployerShare = group.Sum(item => item.EmployerContributions), Net = group.Sum(item => item.NetPay)
+            }).SingleAsync();
+        Assert.Equal(2_450m, report.EmployeeShare);
+        Assert.Equal(319.95m, report.Tax);
+        Assert.Equal(3_980m, report.EmployerShare);
+        Assert.Equal(12_230.05m, report.Net);
+
+        entry.NetPay += 1m;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
     public async Task ApprovedPayrollValuesAndVerifiedRuleVersionsAreImmutable()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

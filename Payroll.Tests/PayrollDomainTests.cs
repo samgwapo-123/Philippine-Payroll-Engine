@@ -7,9 +7,9 @@ public sealed class PayrollDomainTests
     [Fact]
     public void BasicPayProratesAgainstCutoffWorkingDays()
     {
-        var input = new PayrollInput(Guid.NewGuid(), 1000m, new(10, 8), new(10, 10), DateOnly.FromDateTime(DateTime.Today));
-        Assert.Equal(800m, input.BasicPay(input.FirstCutoff));
-        Assert.Equal(1000m, input.BasicPay(input.SecondCutoff));
+        var input = new PayrollInput(Guid.NewGuid(), 30_000m, new(10, 8), new(10, 10), DateOnly.FromDateTime(DateTime.Today));
+        Assert.Equal(12_000m, input.BasicPay(input.FirstCutoff));
+        Assert.Equal(15_000m, input.BasicPay(input.SecondCutoff));
     }
 
     [Fact]

@@ -130,6 +130,8 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
+public partial class Program { }
+
 internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal PagIbig, string RuleVersions)
 {
     public static SnapshotAmounts Parse(string? json)

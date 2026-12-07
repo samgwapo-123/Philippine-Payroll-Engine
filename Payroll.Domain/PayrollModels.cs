@@ -19,7 +19,7 @@ public sealed record PayrollInput(Guid EmployeeId, decimal MonthlySalary, Attend
     {
         attendance.Validate();
         if (MonthlySalary < 0) throw new ArgumentOutOfRangeException(nameof(MonthlySalary));
-        return decimal.Round(MonthlySalary * attendance.PaidDays / attendance.WorkingDays, 2, MidpointRounding.ToEven);
+        return decimal.Round((MonthlySalary / 2m) * attendance.PaidDays / attendance.WorkingDays, 2, MidpointRounding.ToEven);
     }
 }
 
