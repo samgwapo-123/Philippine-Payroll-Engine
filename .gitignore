@@ -1,0 +1,39 @@
+# Build output
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+# IDE and editor state
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# User-specific configuration and secrets
+.env
+.env.*
+!.env.example
+**/appsettings.*.json
+!**/appsettings.json
+**/secrets.json
+**/secrets.*.json
+**/Properties/launchSettings.json
+
+# Local databases and generated files
+*.db
+*.sqlite
+*.sqlite3
+*.pdb
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Workspace-local .NET CLI cache
+.dotnet-home/
+
