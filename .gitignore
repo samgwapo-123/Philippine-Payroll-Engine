@@ -25,6 +25,7 @@
 
 # Local databases and generated files
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 *.pdb
