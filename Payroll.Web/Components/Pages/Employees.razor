@@ -1,0 +1,57 @@
+@page "/employees"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Owner")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Payroll.Web.Data
+@inject ApplicationDbContext Db
+
+<PageTitle>Employees · Payroll Engine</PageTitle>
+<section class="page-head"><div><p class="eyebrow">PEOPLE / EMPLOYEE RECORDS</p><h1>Employees</h1><p class="lead">Manage the people included in each payroll period.</p></div></section>
+<div class="work-grid">
+    <section class="form-panel"><h2>Add employee</h2>
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator /><ValidationSummary />
+            <label>Employee number<InputText @bind-Value="form.EmployeeNumber" required /></label>
+            <div class="form-row"><label>Given name<InputText @bind-Value="form.GivenName" required /></label><label>Family name<InputText @bind-Value="form.FamilyName" required /></label></div>
+            <label>Monthly basic salary<InputNumber @bind-Value="form.MonthlySalary" min="0" step="0.01" required /></label>
+            <label>Employment start<InputDate @bind-Value="form.EmploymentStart" /></label>
+            <label>Masked government ID<InputText @bind-Value="form.GovernmentIdMasked" placeholder="••••••1234" /></label>
+            <button class="primary-button" type="submit">Save employee</button>
+        </EditForm>
+        @if (!string.IsNullOrWhiteSpace(message)) { <p role="status">@message</p> }
+    </section>
+    <section class="list-panel"><div class="section-heading"><div><h2>Employee register</h2><p>Salary details are visible to Owner/Admin only.</p></div><span class="quiet-meta">@employees.Count records</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Number</th><th>Employee</th><th>Start date</th><th>Monthly salary</th><th>Status</th></tr></thead><tbody>
+      @foreach (var employee in employees) { <tr><td>@employee.EmployeeNumber</td><td>@employee.GivenName @employee.FamilyName</td><td>@employee.EmploymentStart.ToString("dd MMM yyyy")</td><td class="money">₱@employee.MonthlySalary.ToString("N2")</td><td>@(employee.Active ? "Active" : "Inactive")</td></tr> }
+      </tbody></table></div>
+    </section>
+</div>
+
+@code {
+    private readonly EmployeeForm form = new();
+    private List<Employee> employees = [];
+    private string? message;
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync() => employees = await Db.Employees.AsNoTracking().OrderBy(x => x.FamilyName).ToListAsync();
+    private async Task SaveAsync()
+    {
+        var number = form.EmployeeNumber.Trim();
+        if (await Db.Employees.AnyAsync(x => x.EmployeeNumber == number)) { message = "That employee number is already in use."; return; }
+        Db.Employees.Add(new Employee { EmployeeNumber = number, GivenName = form.GivenName.Trim(), FamilyName = form.FamilyName.Trim(), MonthlySalary = form.MonthlySalary, EmploymentStart = DateOnly.FromDateTime(form.EmploymentStart), GovernmentIdMasked = form.GovernmentIdMasked.Trim() });
+        await Db.SaveChangesAsync();
+        message = "Employee saved.";
+        form.EmployeeNumber = form.GivenName = form.FamilyName = form.GovernmentIdMasked = "";
+        form.MonthlySalary = 0;
+        await LoadAsync();
+    }
+    private sealed class EmployeeForm
+    {
+        public string EmployeeNumber { get; set; } = "";
+        public string GivenName { get; set; } = "";
+        public string FamilyName { get; set; } = "";
+        public decimal MonthlySalary { get; set; }
+        public DateTime EmploymentStart { get; set; } = DateTime.Today;
+        public string GovernmentIdMasked { get; set; } = "";
+    }
+}

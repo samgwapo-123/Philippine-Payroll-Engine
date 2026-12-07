@@ -58,3 +58,17 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{--paper:#f3f3ef;--surface:#fff;--ink:#222722;--sub:#59635c;--muted:#747c75;--line:#d8ddd7;--accent:#245744;--accent-hover:#1c4938;--space:16px}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.page-head{padding:28px 32px 18px;border-bottom:1px solid var(--line)}
+.page-head h1{font-size:32px;font-weight:500;letter-spacing:-.5px;margin:4px 0}.eyebrow{font:500 12px 'IBM Plex Mono',monospace;color:var(--muted);margin:0}.lead{color:var(--sub);margin:4px 0}
+.work-grid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;padding:24px 32px}
+.form-panel,.list-panel{background:var(--surface);border:1px solid var(--line);padding:24px;border-radius:12px}
+.form-panel h2,.list-panel h2{font-size:18px;font-weight:500;margin:0 0 18px}.form-panel label{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;font-size:14px;color:var(--sub)}
+.form-panel input{height:40px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:var(--ink);background:#fff}.form-panel input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.primary-button{background:var(--accent);color:white;border:0;border-radius:8px;padding:10px 16px;min-height:40px;font:500 14px inherit}.primary-button:hover{background:var(--accent-hover)}
+.section-heading{display:flex;justify-content:space-between;align-items:start}.section-heading h2{margin-bottom:4px}.section-heading p{margin:0 0 20px;color:var(--muted);font-size:14px}.quiet-meta,.money{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}.quiet-meta{color:var(--muted);font-size:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{font-size:12px;font-weight:500;color:var(--muted)}.money{text-align:right}
+@media(max-width:900px){.work-grid{grid-template-columns:1fr;padding:20px}.page-head{padding:24px 20px 16px}}
+@media(max-width:520px){.work-grid{padding:16px}.form-panel,.list-panel{padding:16px}.form-row{grid-template-columns:1fr}}
