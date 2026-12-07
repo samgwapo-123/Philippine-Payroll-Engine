@@ -1,0 +1,34 @@
+@page "/payroll"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Owner")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using System.Text.Json
+@using Payroll.Domain
+@using Payroll.Web.Data
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider Authentication
+
+<PageTitle>Payroll runs · Payroll Engine</PageTitle>
+<section class="page-head"><div><p class="eyebrow">PAYROLL / PROCESSING</p><h1>Payroll runs</h1><p class="lead">Review attendance-based pay, verify rule sets, approve immutable entries, then release payslips.</p></div></section>
+<section class="list-panel run-panel"><div class="form-row"><label>Select draft cutoff<InputSelect @bind-Value="selectedId"><option value="">Choose a cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy") · cutoff @p.CutoffNumber</option>}</InputSelect></label><button class="secondary-button" @onclick="LoadPreviewAsync">Load payroll</button></div>
+@if(selected is not null){<div class="section-heading"><div><h2>@selected.StartDate.ToString("dd MMM yyyy") – @selected.EndDate.ToString("dd MMM yyyy")</h2><p>Pay date @selected.PayDate.ToString("dd MMM yyyy") · @selected.WorkingDays working days · State @selected.State</p></div><span class="quiet-meta">@rows.Count entries</span></div>
+<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Attendance</th><th>Basic pay</th><th>Existing state</th></tr></thead><tbody>@foreach(var row in rows){<tr><td>@row.EmployeeName</td><td>@row.PaidDays / @selected.WorkingDays</td><td class="money">₱@row.Gross.ToString("N2")</td><td>@row.State</td></tr>}</tbody></table></div>
+<p class="review-notice">Statutory rule versions are checked for this pay date. Approval is unavailable while any required rule is unverified or missing.</p>
+<div class="action-row"><button class="secondary-button" @onclick="SubmitAsync" disabled="@(selected.State!=PayrollState.Draft)">Submit for review</button><button class="primary-button" @onclick="ApproveAsync" disabled="@(selected.State!=PayrollState.ForReview)">Approve and snapshot</button><button class="secondary-button" @onclick="ReleaseAsync" disabled="@(selected.State!=PayrollState.Approved)">Release payslips</button><button class="secondary-button" @onclick="VoidAsync" disabled="@(selected.State is not (PayrollState.Approved or PayrollState.Released))">Void run</button></div>
+}
+@if(message is not null){<p role="status">@message</p>}
+</section>
+<section class="list-panel run-panel"><div class="section-heading"><div><h2>Payroll history</h2><p>Approved values are preserved; corrections create linked records.</p></div></div><div class="table-wrap"><table><thead><tr><th>Period</th><th>Employee</th><th>Gross</th><th>Employee deductions</th><th>Employer contributions</th><th>Net</th><th>State</th><th>Payslip</th></tr></thead><tbody>@foreach(var e in history){<tr><td>@e.PayPeriod.StartDate.ToString("dd MMM")–@e.PayPeriod.EndDate.ToString("dd MMM yyyy")</td><td>@e.Employee.GivenName @e.Employee.FamilyName</td><td class="money">₱@e.GrossPay.ToString("N2")</td><td class="money">₱@e.EmployeeDeductions.ToString("N2")</td><td class="money">₱@e.EmployerContributions.ToString("N2")</td><td class="money">₱@e.NetPay.ToString("N2")</td><td>@e.State</td><td>@if(e.State==PayrollState.Released){<a href="/payslips/@e.Id/pdf">PDF</a>}</td></tr>}</tbody></table></div></section>
+
+@code {
+ private List<PayPeriod> periods=[];private List<PayrollEntry> history=[];private List<PreviewRow> rows=[];private PayPeriod? selected;private Guid? selectedId;private string? message;
+ protected override async Task OnInitializedAsync(){periods=await Db.PayPeriods.AsNoTracking().OrderByDescending(x=>x.StartDate).ToListAsync();history=await Db.PayrollEntries.Include(x=>x.Employee).Include(x=>x.PayPeriod).AsNoTracking().OrderByDescending(x=>x.PayPeriod.PayDate).ToListAsync();}
+ private async Task LoadPreviewAsync(){selected=selectedId is null?null:await Db.PayPeriods.SingleOrDefaultAsync(x=>x.Id==selectedId);rows=[];if(selected is null)return;var attendance=await Db.AttendanceRecords.Include(x=>x.Employee).Where(x=>x.PayPeriodId==selected.Id).ToListAsync();rows=attendance.Select(a=>new PreviewRow{EmployeeId=a.EmployeeId,EmployeeName=$"{a.Employee.GivenName} {a.Employee.FamilyName}",PaidDays=a.PaidDays,Gross=decimal.Round(a.Employee.MonthlySalary*a.PaidDays/selected.WorkingDays,2),State=Db.PayrollEntries.Where(e=>e.EmployeeId==a.EmployeeId&&e.PayPeriodId==selected.Id).Select(e=>(PayrollState?)e.State).FirstOrDefault()?.ToString()??"Not calculated"}).ToList();}
+ private async Task SubmitAsync(){if(selected is null)return;selected.State=PayrollState.ForReview;await Db.SaveChangesAsync();await LoadAsync();message="Payroll submitted for review.";}
+ private async Task ApproveAsync(){if(selected is null)return;var rules=await Db.StatutoryRules.Where(x=>x.EffectiveFrom<=selected.PayDate&&(x.EffectiveTo==null||x.EffectiveTo>=selected.PayDate)).ToListAsync();var required=Enum.GetValues<RuleAgency>();if(required.Any(a=>rules.All(r=>r.Agency!=a)||rules.Any(r=>r.Agency==a&&r.NeedsVerification))){message="Approval blocked: each required agency must have an effective, verified rule version.";return;}message="Calculation cannot be approved until the rule table bands are configured and source-verified.";}
+ private async Task ReleaseAsync(){if(selected is null)return;var entries=await Db.PayrollEntries.Where(x=>x.PayPeriodId==selected.Id&&x.State==PayrollState.Approved).ToListAsync();if(entries.Count==0){message="No approved payroll entries are ready for release.";return;}foreach(var e in entries){e.State=PayrollState.Released;e.ReleasedAt=DateTimeOffset.UtcNow;}selected.State=PayrollState.Released;await Db.SaveChangesAsync();await LoadAsync();message="Approved payslips released to employees.";}
+ private async Task VoidAsync(){if(selected is null)return;var entries=await Db.PayrollEntries.Where(x=>x.PayPeriodId==selected.Id).ToListAsync();if(entries.Any(x=>x.State is PayrollState.Approved or PayrollState.Released)){message="Voiding approved payroll requires a correction reason and linked record. Use correction workflow.";return;}selected.State=PayrollState.Voided;await Db.SaveChangesAsync();await LoadAsync();message="Draft run voided.";}
+ private async Task LoadAsync(){periods=await Db.PayPeriods.AsNoTracking().OrderByDescending(x=>x.StartDate).ToListAsync();history=await Db.PayrollEntries.Include(x=>x.Employee).Include(x=>x.PayPeriod).AsNoTracking().OrderByDescending(x=>x.PayPeriod.PayDate).ToListAsync();}
+ private sealed class PreviewRow{public Guid EmployeeId{get;set;}public string EmployeeName{get;set;}="";public int PaidDays{get;set;}public decimal Gross{get;set;}public string State{get;set;}="";}
+}
