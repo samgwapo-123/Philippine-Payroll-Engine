@@ -23,7 +23,7 @@ public sealed record PayrollInput(Guid EmployeeId, decimal MonthlySalary, Attend
     }
 }
 
-public sealed record RuleBand(decimal Minimum, decimal Maximum, decimal EmployeeRate, decimal EmployerRate, bool NeedsVerification = true);
+public sealed record RuleBand(decimal Minimum, decimal Maximum, decimal EmployeeRate, decimal EmployerRate, bool NeedsVerification = true, decimal EmployeeFixed = 0m);
 public sealed record EffectiveRuleSet(RuleAgency Agency, string Version, DateOnly EffectiveFrom, DateOnly? EffectiveTo, string SourceUrl, DateOnly VerifiedOn, bool NeedsVerification, IReadOnlyList<RuleBand> Bands)
 {
     public bool Applies(DateOnly date) => date >= EffectiveFrom && (EffectiveTo is null || date <= EffectiveTo);
@@ -89,7 +89,8 @@ public sealed class ScheduleContributionCalculator(RuleAgency agency) : IContrib
         if (rule.Agency != agency || rule.NeedsVerification) throw new InvalidOperationException("Rule schedule requires verification before payroll approval.");
         var band = rule.Bands.SingleOrDefault(x => baseAmount >= x.Minimum && baseAmount <= x.Maximum)
             ?? throw new InvalidOperationException($"No {agency} rule band applies.");
-        return new(agency.ToString(), baseAmount, decimal.Round(baseAmount * band.EmployeeRate, 2), decimal.Round(baseAmount * band.EmployerRate, 2), $"{baseAmount} × configured schedule", rule.Version, false);
+        if (band.NeedsVerification) throw new InvalidOperationException("Rule band requires verification before payroll approval.");
+        return new(agency.ToString(), baseAmount, decimal.Round(band.EmployeeFixed + baseAmount * band.EmployeeRate, 2, MidpointRounding.ToEven), decimal.Round(baseAmount * band.EmployerRate, 2, MidpointRounding.ToEven), $"{band.EmployeeFixed} + {baseAmount} × configured schedule", rule.Version, false);
     }
 }
 
@@ -100,7 +101,9 @@ public sealed class ScheduleWithholdingCalculator : IWithholdingCalculator
         if (rule.Agency != RuleAgency.Bir || rule.NeedsVerification) throw new InvalidOperationException("BIR schedule requires verification before payroll approval.");
         var band = rule.Bands.SingleOrDefault(x => taxableCompensation >= x.Minimum && taxableCompensation <= x.Maximum)
             ?? throw new InvalidOperationException("No BIR withholding band applies.");
-        return new("BIR withholding", taxableCompensation, decimal.Round(taxableCompensation * band.EmployeeRate, 2), 0, $"{taxableCompensation} × configured table rate", rule.Version, false);
+        if (band.NeedsVerification) throw new InvalidOperationException("BIR bracket requires verification before payroll approval.");
+        var tax = band.EmployeeFixed + Math.Max(0m, taxableCompensation - band.Minimum) * band.EmployeeRate;
+        return new("BIR withholding", taxableCompensation, decimal.Round(tax, 2, MidpointRounding.ToEven), 0, $"{band.EmployeeFixed} + ({taxableCompensation} − {band.Minimum}) × {band.EmployeeRate}", rule.Version, false);
     }
 }
 
@@ -116,8 +119,9 @@ public sealed class PayrollCalculator(IEnumerable<IContributionCalculator> contr
             _ => throw new InvalidOperationException("Unsupported contribution calculator.")
         }, rules[c.Agency])).ToList();
         components.Add(withholdingCalculator.Calculate(taxableBase, rules[RuleAgency.Bir]));
-        var employee = components.Sum(x => x.EmployeeAmount);
+        var employeeContributions = components.Where(x => x.Name != "BIR withholding").Sum(x => x.EmployeeAmount);
+        var withholding = components.Single(x => x.Name == "BIR withholding").EmployeeAmount;
         var employer = components.Sum(x => x.EmployerAmount);
-        return new(grossPay, employee, components.Single(x => x.Name == "BIR withholding").EmployeeAmount, grossPay - employee, employer, components, components.Any(x => x.NeedsVerification));
+        return new(grossPay, employeeContributions, withholding, grossPay - employeeContributions - withholding, employer, components, components.Any(x => x.NeedsVerification));
     }
 }

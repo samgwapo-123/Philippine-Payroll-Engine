@@ -1,0 +1,26 @@
+@page "/rules"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Owner")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using System.Text.Json
+@using Payroll.Domain
+@using Payroll.Web.Data
+@inject ApplicationDbContext Db
+@inject AuthenticationStateProvider Authentication
+
+<PageTitle>Statutory rules · Payroll Engine</PageTitle>
+<section class="page-head"><div><p class="eyebrow">CONTROL / EFFECTIVE-DATED DATA</p><h1>Statutory rule tables</h1><p class="lead">Each agency schedule is independent. Unverified schedules cannot be used for approved payroll.</p></div></section>
+<div class="work-grid"><section class="form-panel"><h2>Add rule version</h2>
+<EditForm Model="form" OnValidSubmit="SaveAsync"><label>Agency<InputSelect @bind-Value="form.Agency"><option value="Sss">SSS</option><option value="PhilHealth">PhilHealth</option><option value="PagIbig">Pag-IBIG</option><option value="Bir">BIR withholding</option></InputSelect></label>
+<label>Version<InputText @bind-Value="form.Version" required /></label><div class="form-row"><label>Effective from<InputDate @bind-Value="form.From" /></label><label>Effective to, optional<InputDate @bind-Value="form.To" /></label></div>
+<label>Official source URL<InputText @bind-Value="form.SourceUrl" type="url" required /></label>
+<p class="review-notice">New rule tables begin unverified. They cannot calculate approved pay until the official source and values are checked.</p><button class="primary-button" type="submit">Save as unverified</button></EditForm>
+@if(message is not null){<p role="status">@message</p>}</section>
+<section class="list-panel"><h2>Effective rule versions</h2><div class="table-wrap"><table><thead><tr><th>Agency</th><th>Version</th><th>Effective dates</th><th>Source</th><th>Status</th></tr></thead><tbody>@foreach(var rule in rules){<tr><td>@rule.Agency</td><td>@rule.Version</td><td>@rule.EffectiveFrom.ToString("dd MMM yyyy") – @(rule.EffectiveTo?.ToString("dd MMM yyyy")??"open")</td><td><a href="@rule.SourceUrl" target="_blank" rel="noopener">Official source</a></td><td>@(rule.NeedsVerification ? "Needs verification" : $"Verified {rule.VerifiedOn:dd MMM yyyy}")</td></tr>}</tbody></table></div></section></div>
+@code {
+ private List<StatutoryRule> rules=[];private RuleForm form=new();private string? message;
+ protected override async Task OnInitializedAsync()=>rules=await Db.StatutoryRules.AsNoTracking().OrderBy(x=>x.Agency).ThenByDescending(x=>x.EffectiveFrom).ToListAsync();
+ private async Task SaveAsync(){if(form.To is not null&&form.To<form.From){message="Effective-to must be on or after effective-from.";return;}var source=form.SourceUrl.Trim();if(!Uri.TryCreate(source,UriKind.Absolute,out var uri)||uri.Scheme!="https"){message="Enter a secure official source URL.";return;}if(await Db.StatutoryRules.AnyAsync(x=>x.Agency==form.Agency&&x.EffectiveFrom==DateOnly.FromDateTime(form.From))){message="A version for this agency and effective date already exists.";return;}Db.StatutoryRules.Add(new(){Agency=form.Agency,Version=form.Version.Trim(),EffectiveFrom=DateOnly.FromDateTime(form.From),EffectiveTo=form.To is null?null:DateOnly.FromDateTime(form.To.Value),SourceUrl=source,NeedsVerification=true,BandsJson="[]"});await Db.SaveChangesAsync();message="Rule version saved as Needs verification. Configure its table after checking the official source.";rules=await Db.StatutoryRules.AsNoTracking().OrderBy(x=>x.Agency).ThenByDescending(x=>x.EffectiveFrom).ToListAsync();}
+ private sealed class RuleForm{public RuleAgency Agency{get;set;}public string Version{get;set;}="";public DateTime From{get;set;}=DateTime.Today;public DateTime? To{get;set;}public string SourceUrl{get;set;}="";}
+}
