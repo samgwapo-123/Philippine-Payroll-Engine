@@ -21,7 +21,6 @@
 !**/appsettings.json
 **/secrets.json
 **/secrets.*.json
-**/Properties/launchSettings.json
 
 # Local databases and generated files
 *.db
