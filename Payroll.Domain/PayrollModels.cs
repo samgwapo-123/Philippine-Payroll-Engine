@@ -23,8 +23,29 @@ public sealed record PayrollInput(Guid EmployeeId, decimal MonthlySalary, Attend
     }
 }
 
-public sealed record RuleBand(decimal Minimum, decimal Maximum, decimal EmployeeRate, decimal EmployerRate, bool NeedsVerification = true, decimal EmployeeFixed = 0m);
-public sealed record EffectiveRuleSet(RuleAgency Agency, string Version, DateOnly EffectiveFrom, DateOnly? EffectiveTo, string SourceUrl, DateOnly VerifiedOn, bool NeedsVerification, IReadOnlyList<RuleBand> Bands)
+public sealed record RuleBand(
+    decimal Minimum,
+    decimal Maximum,
+    decimal EmployeeRate,
+    decimal EmployerRate,
+    bool NeedsVerification = true,
+    decimal EmployeeFixed = 0m,
+    decimal EmployerFixed = 0m,
+    decimal? ContributionBase = null);
+
+public sealed record EffectiveRuleSet(
+    RuleAgency Agency,
+    string Version,
+    DateOnly EffectiveFrom,
+    DateOnly? EffectiveTo,
+    string SourceUrl,
+    DateOnly? VerifiedOn,
+    bool NeedsVerification,
+    IReadOnlyList<RuleBand> Bands,
+    string Applicability = "",
+    DateOnly? SourcePublishedOn = null,
+    decimal? ContributionFloor = null,
+    decimal? ContributionCeiling = null)
 {
     public bool Applies(DateOnly date) => date >= EffectiveFrom && (EffectiveTo is null || date <= EffectiveTo);
 }
@@ -93,10 +114,22 @@ public sealed class ScheduleContributionCalculator(RuleAgency agency) : IContrib
     public PayrollComponent Calculate(decimal baseAmount, EffectiveRuleSet rule)
     {
         if (rule.Agency != agency || rule.NeedsVerification) throw new InvalidOperationException("Rule schedule requires verification before payroll approval.");
-        var band = rule.Bands.SingleOrDefault(x => baseAmount >= x.Minimum && baseAmount <= x.Maximum)
+        var band = rule.Bands.SingleOrDefault(x => baseAmount >= x.Minimum && baseAmount < x.Maximum)
             ?? throw new InvalidOperationException($"No {agency} rule band applies.");
         if (band.NeedsVerification) throw new InvalidOperationException("Rule band requires verification before payroll approval.");
-        return new(agency.ToString(), baseAmount, decimal.Round(band.EmployeeFixed + baseAmount * band.EmployeeRate, 2, MidpointRounding.ToEven), decimal.Round(baseAmount * band.EmployerRate, 2, MidpointRounding.ToEven), $"{band.EmployeeFixed} + {baseAmount} × configured schedule", rule.Version, false);
+
+        var contributionBase = band.ContributionBase ?? baseAmount;
+        if (rule.ContributionFloor is decimal floor && contributionBase < floor)
+            contributionBase = floor;
+        if (rule.ContributionCeiling is decimal ceiling && contributionBase > ceiling)
+            contributionBase = ceiling;
+
+        var employee = decimal.Round(band.EmployeeFixed + contributionBase * band.EmployeeRate, 2, MidpointRounding.ToEven);
+        var employer = decimal.Round(band.EmployerFixed + contributionBase * band.EmployerRate, 2, MidpointRounding.ToEven);
+        var formula = band.ContributionBase is decimal mappedBase
+            ? $"{mappedBase} salary credit × configured employee/employer rates + employer fixed amount"
+            : $"clamp({baseAmount}, {rule.ContributionFloor?.ToString() ?? "no floor"}, {rule.ContributionCeiling?.ToString() ?? "no ceiling"}) × configured employee/employer rates";
+        return new(agency.ToString(), contributionBase, employee, employer, formula, rule.Version, false);
     }
 }
 
@@ -105,7 +138,7 @@ public sealed class ScheduleWithholdingCalculator : IWithholdingCalculator
     public PayrollComponent Calculate(decimal taxableCompensation, EffectiveRuleSet rule)
     {
         if (rule.Agency != RuleAgency.Bir || rule.NeedsVerification) throw new InvalidOperationException("BIR schedule requires verification before payroll approval.");
-        var band = rule.Bands.SingleOrDefault(x => taxableCompensation >= x.Minimum && taxableCompensation <= x.Maximum)
+        var band = rule.Bands.SingleOrDefault(x => taxableCompensation >= x.Minimum && taxableCompensation < x.Maximum)
             ?? throw new InvalidOperationException("No BIR withholding band applies.");
         if (band.NeedsVerification) throw new InvalidOperationException("BIR bracket requires verification before payroll approval.");
         var tax = band.EmployeeFixed + Math.Max(0m, taxableCompensation - band.Minimum) * band.EmployeeRate;
@@ -115,17 +148,27 @@ public sealed class ScheduleWithholdingCalculator : IWithholdingCalculator
 
 public sealed class PayrollCalculator(IEnumerable<IContributionCalculator> contributionCalculators, IWithholdingCalculator withholdingCalculator)
 {
-    public PayrollResult Calculate(decimal grossPay, decimal sssBase, decimal philHealthBase, decimal pagIbigBase, decimal taxableBase, IReadOnlyDictionary<RuleAgency, EffectiveRuleSet> rules)
+    public PayrollResult Calculate(decimal grossPay, decimal sssMonthlyBase, decimal philHealthMonthlyBase, decimal pagIbigMonthlyBase, bool monthlyContributionsAreDue, IReadOnlyDictionary<RuleAgency, EffectiveRuleSet> rules)
     {
-        var components = contributionCalculators.Select(c => c.Calculate(c.Agency switch
+        var monthlyComponents = contributionCalculators.Select(c => c.Calculate(c.Agency switch
         {
-            RuleAgency.Sss => sssBase,
-            RuleAgency.PhilHealth => philHealthBase,
-            RuleAgency.PagIbig => pagIbigBase,
+            RuleAgency.Sss => sssMonthlyBase,
+            RuleAgency.PhilHealth => philHealthMonthlyBase,
+            RuleAgency.PagIbig => pagIbigMonthlyBase,
             _ => throw new InvalidOperationException("Unsupported contribution calculator.")
         }, rules[c.Agency])).ToList();
+
+        // Planning policy: monthly statutory shares are withheld in the second semi-monthly cutoff.
+        var contributionScale = monthlyContributionsAreDue ? 1m : 0m;
+        var components = monthlyComponents.Select(x => x with
+        {
+            EmployeeAmount = decimal.Round(x.EmployeeAmount * contributionScale, 2, MidpointRounding.ToEven),
+            EmployerAmount = decimal.Round(x.EmployerAmount * contributionScale, 2, MidpointRounding.ToEven),
+            Formula = monthlyContributionsAreDue ? x.Formula + " (monthly amount withheld in cutoff 2)" : x.Formula + " (not scheduled in cutoff 1)"
+        }).ToList();
+        var employeeContributions = components.Sum(x => x.EmployeeAmount);
+        var taxableBase = Math.Max(0m, grossPay - employeeContributions);
         components.Add(withholdingCalculator.Calculate(taxableBase, rules[RuleAgency.Bir]));
-        var employeeContributions = components.Where(x => x.Name != "BIR withholding").Sum(x => x.EmployeeAmount);
         var withholding = components.Single(x => x.Name == "BIR withholding").EmployeeAmount;
         var employer = components.Sum(x => x.EmployerAmount);
         return new(grossPay, employeeContributions, withholding, grossPay - employeeContributions - withholding, employer, components, components.Any(x => x.NeedsVerification));

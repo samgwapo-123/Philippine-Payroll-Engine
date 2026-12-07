@@ -102,9 +102,13 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     if (useLocalDevelopmentDatabase)
+    {
         await db.Database.EnsureCreatedAsync();
+        await SqliteRuleSchemaCompatibility.EnsureCurrentAsync(db);
+    }
     else
         await db.Database.MigrateAsync();
+    await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var role in new[] { "Owner", "Employee" })
         if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));

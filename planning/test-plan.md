@@ -1,18 +1,21 @@
 # Test Plan
 
-This is a plan only; no tests or application code were run or written during this planning revision.
+This plan tracks domain and integration acceptance. Source-verified statutory examples now exist as domain tests; integration and full browser lifecycle coverage remain open.
 
 ## Domain unit tests (xUnit)
 
 - Basic-pay formula for a monthly salary across a semi-monthly cutoff's working days and attended/paid days; zero working days and attendance bounds.
 - Approved unpaid-absence policy and documented company-policy assumption; lateness is not supported.
 - Each SSS, PhilHealth, Pag-IBIG, and BIR calculator independently, using source-verified rule fixtures and boundary cases. Any value still marked `needs verification` cannot be treated as a golden expected result.
+- Verified semi-monthly example: ₱30,000 monthly basic salary, SSS/PhilHealth/Pag-IBIG employee shares, employer shares, Annex E withholding, net reconciliation, and cutoff-two deduction timing.
+- SSS MSC mapping and employer-only EC thresholds; PhilHealth minimum/maximum bases; Pag-IBIG employee threshold and MFS ceiling; BIR semi-monthly bands.
+- Rule applicability dates and source metadata; the pending PhilHealth CY2026 rule must block approval without carrying forward 2025 values.
 - Employee versus employer shares, caps/floors/brackets, decimal precision, approved rounding, net-pay reconciliation, and employer-summary reconciliation.
 - Invalid, duplicate, negative, missing, or anomalous attendance inputs; unsupported pay components block approval.
 
 ## Worked-example fixtures
 
-The six examples required by HANDOFF.md (minimum basis, maximum basis, exact BIR bracket edge, above-cap, and additional salary cases) are pending verified schedules and company-policy approval. Once verified, each fixture must record monthly salary, working days, attendance, pay date, rule versions, expected outputs, official source URLs, and verification date. Do not use the withdrawn generic example as an oracle.
+The source-verified ₱30,000 example and contribution boundary cases are checked into `Payroll.Tests`. The remaining HANDOFF examples (minimum basis, exact BIR bracket edge, above-cap, and additional salary cases) still need to be added. Each fixture must record salary, attendance, pay date, rule versions, source URLs, and verification date. Do not use the withdrawn generic example as an oracle.
 
 ## Lifecycle and snapshot tests
 
@@ -24,6 +27,11 @@ The six examples required by HANDOFF.md (minimum basis, maximum basis, exact BIR
 
 ## Integration/security tests
 
+- Existing SQLite Development schema adds rule metadata without clearing data, and seeds verified versions while retaining the pending PhilHealth CY2026 blocker.
+- Verified rule versions and approved payroll amounts/snapshots reject mutation; state-only release remains permitted.
+- Report aggregation separates employee contributions, employer contributions, BIR withholding, and net, excluding voided records.
+- Payslip PDF generation emits a valid PDF containing the pinned rule-version data.
+- PostgreSQL provider registration discovers the initial and current EF migrations. A live PostgreSQL service migration remains a deployment acceptance check.
 - Employee A cannot access Employee B's payslip by changing an identifier, URL, or request payload; the server enforces employee ownership.
 - Employee cannot change salary, role, employee mapping, run state, or approval data through mass assignment.
 - Unreleased and unapproved payslips cannot be obtained by an employee account.
@@ -32,8 +40,8 @@ The six examples required by HANDOFF.md (minimum basis, maximum basis, exact BIR
 
 ## Acceptance gates
 
-1. Official rules, source URLs, effective dates, and verification dates reviewed.
+1. Applicable official rules, URLs, effective dates, and verification dates reviewed; CY2026 PhilHealth remains an explicit approval blocker.
 2. Client approves attendance/absence and contribution-cutoff policies.
-3. Six worked examples are verified and independently reproduced before becoming golden fixtures.
+3. The verified golden example passes; the remaining planned examples must be verified and independently reproduced before production acceptance.
 4. Lifecycle, immutability, and Employee A/Employee B authorization tests pass.
 5. No public demo data represents a real person.

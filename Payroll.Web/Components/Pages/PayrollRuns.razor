@@ -32,7 +32,7 @@
   var required=Enum.GetValues<RuleAgency>();
   var selectedRules=statutory.GroupBy(x=>x.Agency).ToDictionary(g=>g.Key,g=>g.OrderByDescending(x=>x.EffectiveFrom).First());
   if(required.Any(a=>!selectedRules.TryGetValue(a,out var rule)||rule.NeedsVerification)){message="Approval blocked: each agency needs a source-verified rule table effective on the pay date.";return;}
-  var effective=selectedRules.ToDictionary(k=>k.Key,k=>new EffectiveRuleSet(k.Key,k.Value.Version,k.Value.EffectiveFrom,k.Value.EffectiveTo,k.Value.SourceUrl,k.Value.VerifiedOn??DateOnly.MinValue,k.Value.NeedsVerification,JsonSerializer.Deserialize<List<RuleBand>>(k.Value.BandsJson)??[]));
+  var effective=selectedRules.ToDictionary(k=>k.Key,k=>new EffectiveRuleSet(k.Key,k.Value.Version,k.Value.EffectiveFrom,k.Value.EffectiveTo,k.Value.SourceUrl,k.Value.VerifiedOn,k.Value.NeedsVerification,JsonSerializer.Deserialize<List<RuleBand>>(k.Value.BandsJson)??[],k.Value.Applicability,k.Value.SourcePublishedOn,k.Value.ContributionFloor,k.Value.ContributionCeiling));
   var attendance=await Db.AttendanceRecords.Include(x=>x.Employee).Where(x=>x.PayPeriodId==selected.Id).ToListAsync();
   if(attendance.Count==0){message="Attendance is required before payroll can be approved.";return;}
   if(attendance.Any(x=>x.Employee.MonthlySalary<0||x.PaidDays<0||x.PaidDays>selected.WorkingDays)){message="Invalid attendance or salary input prevents approval.";return;}
@@ -42,7 +42,7 @@
   var entries=new List<PayrollEntry>();
   foreach(var row in attendance){
    var gross=decimal.Round(row.Employee.MonthlySalary*row.PaidDays/selected.WorkingDays,2,MidpointRounding.ToEven);
-   var result=calculator.Calculate(gross,row.Employee.MonthlySalary,row.Employee.MonthlySalary,row.Employee.MonthlySalary,gross,effective);
+   var result=calculator.Calculate(gross,row.Employee.MonthlySalary,row.Employee.MonthlySalary,row.Employee.MonthlySalary,selected.CutoffNumber==2,effective);
    var ruleVersions=string.Join(", ",selectedRules.Select(x=>$"{x.Key}:{x.Value.Version}"));
    var snapshot=JsonSerializer.Serialize(new{employeeId=row.EmployeeId,employeeNumber=row.Employee.EmployeeNumber,salary=row.Employee.MonthlySalary,workingDays=selected.WorkingDays,paidDays=row.PaidDays,ruleVersions,components=result.Components,sss=result.Components.Single(x=>x.Name=="Sss").EmployeeAmount,philHealth=result.Components.Single(x=>x.Name=="PhilHealth").EmployeeAmount,pagIbig=result.Components.Single(x=>x.Name=="PagIbig").EmployeeAmount,rounding="two decimals, midpoint to even",approvedBy=approver,approvedAt=DateTimeOffset.UtcNow});
    entries.Add(new(){EmployeeId=row.EmployeeId,PayPeriodId=selected.Id,State=PayrollState.Approved,SnapshotJson=snapshot,GrossPay=result.GrossPay,EmployeeDeductions=result.EmployeeContributions+result.WithholdingTax,EmployerContributions=result.EmployerContributions,WithholdingTax=result.WithholdingTax,NetPay=result.NetPay,ApprovedBy=approver,ApprovedAt=DateTimeOffset.UtcNow});

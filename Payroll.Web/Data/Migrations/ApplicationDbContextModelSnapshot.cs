@@ -471,9 +471,21 @@ namespace Payroll.Web.Data.Migrations
                     b.Property<int>("Agency")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Applicability")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("BandsJson")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal?>("ContributionCeiling")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("ContributionFloor")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateOnly>("EffectiveFrom")
                         .HasColumnType("date");
@@ -487,6 +499,9 @@ namespace Payroll.Web.Data.Migrations
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("SourcePublishedOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("VerifiedBy")
                         .HasColumnType("text");

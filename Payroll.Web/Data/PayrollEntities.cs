@@ -73,9 +73,13 @@ public sealed class StatutoryRule
     public DateOnly EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
     public string SourceUrl { get; set; } = "";
+    public DateOnly? SourcePublishedOn { get; set; }
+    public string Applicability { get; set; } = "";
     public DateOnly? VerifiedOn { get; set; }
     public string? VerifiedBy { get; set; }
     public bool NeedsVerification { get; set; } = true;
+    public decimal? ContributionFloor { get; set; }
+    public decimal? ContributionCeiling { get; set; }
     public string BandsJson { get; set; } = "[]";
 }
 

@@ -28,6 +28,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<PayrollEntry>().Property(x => x.WithholdingTax).HasPrecision(18, 2);
         builder.Entity<PayrollEntry>().Property(x => x.NetPay).HasPrecision(18, 2);
         builder.Entity<StatutoryRule>().HasIndex(x => new { x.Agency, x.EffectiveFrom }).IsUnique();
+        builder.Entity<StatutoryRule>().Property(x => x.ContributionFloor).HasPrecision(18, 2);
+        builder.Entity<StatutoryRule>().Property(x => x.ContributionCeiling).HasPrecision(18, 2);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -52,7 +54,27 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             var immutable = new[] { nameof(PayrollEntry.EmployeeId), nameof(PayrollEntry.PayPeriodId), nameof(PayrollEntry.SnapshotJson), nameof(PayrollEntry.GrossPay), nameof(PayrollEntry.EmployeeDeductions), nameof(PayrollEntry.EmployerContributions), nameof(PayrollEntry.WithholdingTax), nameof(PayrollEntry.NetPay), nameof(PayrollEntry.CorrectsEntryId), nameof(PayrollEntry.ApprovedAt), nameof(PayrollEntry.ApprovedBy) };
             if (immutable.Any(name => entry.Property(name).IsModified)) throw new InvalidOperationException("Approved payroll values and snapshots are immutable; create a linked correction.");
         }
+        foreach (var entry in ChangeTracker.Entries<StatutoryRule>())
+        {
+            if (entry.State == EntityState.Deleted)
+                throw new InvalidOperationException("Effective-dated statutory rule history cannot be deleted.");
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var originalNeedsVerification = entry.OriginalValues.GetValue<bool>(nameof(StatutoryRule.NeedsVerification));
+            var originalVersion = entry.OriginalValues.GetValue<string>(nameof(StatutoryRule.Version));
+            var replacingUnusablePlaceholder = originalNeedsVerification
+                && IsKnownPlaceholder(originalVersion)
+                && !entry.Entity.NeedsVerification;
+            if (!replacingUnusablePlaceholder)
+                throw new InvalidOperationException("A statutory rule version is immutable; add a new effective-dated version instead.");
+        }
         if (ChangeTracker.Entries<AuditLog>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Audit history is append-only.");
     }
+
+    private static bool IsKnownPlaceholder(string version) =>
+        version.Contains("placeholder", StringComparison.OrdinalIgnoreCase)
+        || version.Contains("sample", StringComparison.OrdinalIgnoreCase)
+        || version.Contains("seed", StringComparison.OrdinalIgnoreCase);
 }
