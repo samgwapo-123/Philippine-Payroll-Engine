@@ -34,6 +34,12 @@ public sealed record PayrollResult(decimal GrossPay, decimal EmployeeContributio
 
 public sealed record ApprovedPayrollSnapshot(Guid Id, Guid EmployeeId, DateOnly PayDate, decimal MonthlySalary, int WorkingDays, int PaidDays, string RuleVersionsJson, string TraceJson, decimal GrossPay, decimal EmployeeDeductions, decimal EmployerContributions, decimal NetPay, string ApprovedBy, DateTimeOffset ApprovedAt, Guid? CorrectsSnapshotId = null);
 
+public static class PayslipAccessPolicy
+{
+    public static bool CanView(string? requestingUserId, bool isOwner, string? employeeUserId, bool isReleased) =>
+        isReleased && (isOwner || (!string.IsNullOrWhiteSpace(requestingUserId) && requestingUserId == employeeUserId));
+}
+
 public sealed class PayrollWorkflow
 {
     public PayrollState State { get; private set; } = PayrollState.Draft;

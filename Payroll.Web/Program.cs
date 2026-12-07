@@ -71,10 +71,10 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbContext db, System.Security.Claims.ClaimsPrincipal principal) =>
 {
     var entry = await db.PayrollEntries.Include(x => x.Employee).Include(x => x.PayPeriod).SingleOrDefaultAsync(x => x.Id == entryId);
-    if (entry is null || entry.State != Payroll.Domain.PayrollState.Released) return Results.NotFound();
+    if (entry is null) return Results.NotFound();
     var userId = principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var isOwner = principal.IsInRole("Owner");
-    if (!isOwner && entry.Employee.ApplicationUserId != userId) return Results.Forbid();
+    if (!Payroll.Domain.PayslipAccessPolicy.CanView(userId,isOwner,entry.Employee.ApplicationUserId,entry.State==Payroll.Domain.PayrollState.Released)) return Results.Forbid();
     var amounts = SnapshotAmounts.Parse(entry.SnapshotJson);
     var data = new PayslipPdfData($"{entry.Employee.GivenName} {entry.Employee.FamilyName}", entry.Employee.EmployeeNumber,
         $"{entry.PayPeriod.StartDate:dd MMM yyyy} – {entry.PayPeriod.EndDate:dd MMM yyyy}", entry.PayPeriod.PayDate.ToString("dd MMM yyyy"),

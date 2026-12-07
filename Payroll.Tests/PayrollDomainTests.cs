@@ -38,4 +38,13 @@ public sealed class PayrollDomainTests
         workflow.Release();
         Assert.Equal(PayrollState.Released, workflow.State);
     }
+
+    [Fact]
+    public void PayslipIsVisibleOnlyToItsEmployeeOrOwnerAndOnlyAfterRelease()
+    {
+        Assert.True(PayslipAccessPolicy.CanView("employee-a", false, "employee-a", true));
+        Assert.False(PayslipAccessPolicy.CanView("employee-a", false, "employee-b", true));
+        Assert.False(PayslipAccessPolicy.CanView("employee-a", false, "employee-a", false));
+        Assert.True(PayslipAccessPolicy.CanView("owner-id", true, "employee-b", true));
+    }
 }

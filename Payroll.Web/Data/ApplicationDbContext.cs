@@ -29,4 +29,30 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<PayrollEntry>().Property(x => x.NetPay).HasPrecision(18, 2);
         builder.Entity<StatutoryRule>().HasIndex(x => new { x.Agency, x.EffectiveFrom }).IsUnique();
     }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnforceHistoryIntegrity();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnforceHistoryIntegrity();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void EnforceHistoryIntegrity()
+    {
+        foreach (var entry in ChangeTracker.Entries<PayrollEntry>())
+        {
+            if (entry.State == EntityState.Deleted && entry.Entity.State is Payroll.Domain.PayrollState.Approved or Payroll.Domain.PayrollState.Released or Payroll.Domain.PayrollState.Corrected or Payroll.Domain.PayrollState.Voided)
+                throw new InvalidOperationException("Approved payroll history cannot be deleted.");
+            if (entry.State != EntityState.Modified || entry.OriginalValues.GetValue<Payroll.Domain.PayrollState>(nameof(PayrollEntry.State)) is not (Payroll.Domain.PayrollState.Approved or Payroll.Domain.PayrollState.Released or Payroll.Domain.PayrollState.Corrected or Payroll.Domain.PayrollState.Voided)) continue;
+            var immutable = new[] { nameof(PayrollEntry.EmployeeId), nameof(PayrollEntry.PayPeriodId), nameof(PayrollEntry.SnapshotJson), nameof(PayrollEntry.GrossPay), nameof(PayrollEntry.EmployeeDeductions), nameof(PayrollEntry.EmployerContributions), nameof(PayrollEntry.WithholdingTax), nameof(PayrollEntry.NetPay), nameof(PayrollEntry.CorrectsEntryId), nameof(PayrollEntry.ApprovedAt), nameof(PayrollEntry.ApprovedBy) };
+            if (immutable.Any(name => entry.Property(name).IsModified)) throw new InvalidOperationException("Approved payroll values and snapshots are immutable; create a linked correction.");
+        }
+        if (ChangeTracker.Entries<AuditLog>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Audit history is append-only.");
+    }
 }
