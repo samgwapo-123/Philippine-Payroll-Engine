@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Web.Components;
@@ -7,6 +8,13 @@ using Payroll.Web.Data;
 using QuestPDF.Fluent;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsDevelopment())
+{
+    var keyDirectory = Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection");
+    Directory.CreateDirectory(keyDirectory);
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory)).SetApplicationName("PhilippinePayrollEngine");
+}
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -23,9 +31,17 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? Environment.GetEnvironmentVariable("PAYROLL_DATABASE") ?? throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection or PAYROLL_DATABASE for PostgreSQL.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? Environment.GetEnvironmentVariable("PAYROLL_DATABASE");
+var useLocalDevelopmentDatabase = string.IsNullOrWhiteSpace(connectionString) && builder.Environment.IsDevelopment();
+if (string.IsNullOrWhiteSpace(connectionString) && !useLocalDevelopmentDatabase)
+    throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection or PAYROLL_DATABASE for PostgreSQL.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+{
+    if (useLocalDevelopmentDatabase)
+        options.UseSqlite($"Data Source={Path.Combine(builder.Environment.ContentRootPath, ".local-dev-payroll.db")}");
+    else
+        options.UseNpgsql(connectionString!);
+});
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
@@ -33,10 +49,10 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = false;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
-    .AddDefaultTokenProviders()
-    .AddRoles<IdentityRole>();
+    .AddDefaultTokenProviders();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
@@ -85,7 +101,10 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
+    if (useLocalDevelopmentDatabase)
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var role in new[] { "Owner", "Employee" })
         if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));

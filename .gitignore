@@ -36,4 +36,5 @@ Thumbs.db
 
 # Workspace-local .NET CLI cache
 .dotnet-home/
+.local-data-protection/
 
