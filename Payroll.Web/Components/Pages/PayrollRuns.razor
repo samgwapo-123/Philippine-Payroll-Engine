@@ -30,8 +30,8 @@
   if(selected is null)return;
   var statutory=await Db.StatutoryRules.Where(x=>x.EffectiveFrom<=selected.PayDate&&(x.EffectiveTo==null||x.EffectiveTo>=selected.PayDate)).ToListAsync();
   var required=Enum.GetValues<RuleAgency>();
-  if(required.Any(a=>statutory.All(r=>r.Agency!=a)||statutory.Any(r=>r.Agency==a&&r.NeedsVerification))){message="Approval blocked: each agency needs a source-verified rule table effective on the pay date.";return;}
   var selectedRules=statutory.GroupBy(x=>x.Agency).ToDictionary(g=>g.Key,g=>g.OrderByDescending(x=>x.EffectiveFrom).First());
+  if(required.Any(a=>!selectedRules.TryGetValue(a,out var rule)||rule.NeedsVerification)){message="Approval blocked: each agency needs a source-verified rule table effective on the pay date.";return;}
   var effective=selectedRules.ToDictionary(k=>k.Key,k=>new EffectiveRuleSet(k.Key,k.Value.Version,k.Value.EffectiveFrom,k.Value.EffectiveTo,k.Value.SourceUrl,k.Value.VerifiedOn??DateOnly.MinValue,k.Value.NeedsVerification,JsonSerializer.Deserialize<List<RuleBand>>(k.Value.BandsJson)??[]));
   var attendance=await Db.AttendanceRecords.Include(x=>x.Employee).Where(x=>x.PayPeriodId==selected.Id).ToListAsync();
   if(attendance.Count==0){message="Attendance is required before payroll can be approved.";return;}

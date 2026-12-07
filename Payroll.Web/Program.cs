@@ -23,7 +23,7 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? Environment.GetEnvironmentVariable("PAYROLL_DATABASE") ?? throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection or PAYROLL_DATABASE for PostgreSQL.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
@@ -112,7 +112,7 @@ internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal 
     public static SnapshotAmounts Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return new(0, 0, 0, "Rule trace not available");
-        try { return System.Text.Json.JsonSerializer.Deserialize<SnapshotAmounts>(json) ?? new(0, 0, 0, "Rule trace not available"); }
+        try { return System.Text.Json.JsonSerializer.Deserialize<SnapshotAmounts>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(0, 0, 0, "Rule trace not available"); }
         catch (System.Text.Json.JsonException) { return new(0, 0, 0, "Rule trace unavailable"); }
     }
 }
