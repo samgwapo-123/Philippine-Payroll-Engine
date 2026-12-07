@@ -85,7 +85,7 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var role in new[] { "Owner", "Employee" })
         if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
