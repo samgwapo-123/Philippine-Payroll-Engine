@@ -14,9 +14,10 @@ var builder = WebApplication.CreateBuilder(args);
 if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var servicePort) && servicePort is > 0 and < 65536)
     builder.WebHost.UseUrls($"http://0.0.0.0:{servicePort}");
 
-if (builder.Environment.IsDevelopment())
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 {
-    var keyDirectory = Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection");
+    var keyDirectory = dataProtectionKeysPath ?? Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection");
     Directory.CreateDirectory(keyDirectory);
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory)).SetApplicationName("PhilippinePayrollEngine");
 }
@@ -37,7 +38,8 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration["PAYROLL_DATABASE"];
-var useIsolatedTestDatabase = builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue<bool>("Testing:UseSqlite");
+var useIsolatedTestDatabase = (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+    && builder.Configuration.GetValue<bool>("Testing:UseSqlite");
 if (string.IsNullOrWhiteSpace(connectionString) && !useIsolatedTestDatabase)
     throw new InvalidOperationException("Set PAYROLL_DATABASE to the PostgreSQL session pooler connection string.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

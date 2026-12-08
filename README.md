@@ -110,12 +110,13 @@ The prepared deployment uses Azure App Service for Linux, Code deployment, .NET 
    | `ASPNETCORE_ENVIRONMENT` | `Production` |
    | `PAYROLL_DATABASE` | Secret Npgsql key-value connection string from Supabase's session pooler; `SSL Mode=Require` |
    | `DemoCafe__Enabled` | `true` to seed 15 fictional employees, masked fake IDs, draft attendance, and five periods in different states |
+   | `DataProtection__KeysPath` | `/home/data-protection-keys` to keep Identity cookie keys across app restarts |
    | `Bootstrap__OwnerEmail` | Owner login email |
    | `Bootstrap__OwnerPassword` | Strong Owner login password |
    | `DemoCafe__EmployeeEmail` | Optional demo Employee email, linked to `CAF-001` |
    | `DemoCafe__EmployeePassword` | Optional demo Employee password |
 
-   Add the database and passwords through Azure's secret app-setting UI. Do not put them in GitHub variables, workflow YAML, or appsettings files. `DemoCafe__Enabled` is the explicit production opt-in; it is false by default. Do not enable the unverified PhilHealth 2026 carry-forward for a public app.
+   Add the database and passwords through Azure's secret app-setting UI. Do not put them in GitHub variables, workflow YAML, or appsettings files. `DemoCafe__Enabled` is the explicit production opt-in; it is false by default. Linux App Service keeps `/home` content persistent across restarts when App Service storage is enabled. Do not enable the unverified PhilHealth 2026 carry-forward for a public app.
 
 3. In the App Service **Get publish profile** action, download the publish profile. In the GitHub repository's **Settings → Secrets and variables → Actions**, add secret `AZURE_WEBAPP_PUBLISH_PROFILE` with its contents and repository variable `AZURE_WEBAPP_NAME` with the exact Web App name. Keep the profile secret private. Microsoft documents this [GitHub Actions publish-profile flow](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).
 4. Open **Actions → Deploy Azure App Service → Run workflow** on `master`. The workflow restores, builds, tests, publishes `Payroll.Web`, and deploys the published code package. It is manual-only and will not deploy on every push.
