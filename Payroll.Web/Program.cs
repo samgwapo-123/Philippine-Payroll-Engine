@@ -138,8 +138,16 @@ try
         }
     }
 }
-catch (Exception)
+catch (Exception exception)
 {
+    var rootException = exception.GetBaseException();
+    var sqlState = rootException is Npgsql.PostgresException postgresException
+        ? postgresException.SqlState
+        : "unavailable";
+    app.Logger.LogError(
+        "Database initialization failed. RootType={RootType}; SqlState={SqlState}; connection details are redacted.",
+        rootException.GetType().Name,
+        sqlState);
     throw new InvalidOperationException("Database initialization failed. The configured connection details are redacted.");
 }
 
