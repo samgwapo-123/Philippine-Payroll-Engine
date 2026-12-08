@@ -12,34 +12,69 @@
 @inject IWebHostEnvironment HostEnvironment
 
 <PageTitle>Payroll runs · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">PAYROLL / PROCESSING</p><h1>Payroll runs</h1><p class="lead">Review attendance-based pay, verify rule sets, approve immutable entries, then release payslips.</p></div></section>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Payroll · Processing</p>
+        <h1>Payroll runs</h1>
+        <p class="lead">Review attendance-based pay, verify rule sets, approve immutable entries, then release payslips.</p>
+    </div>
+</section>
 @if (DemoModeEnabled){<p class="review-notice" role="status"><strong>Demo-only mode is enabled.</strong> The 2026 PhilHealth carry-forward uses the 2025 rate and is <strong>not officially verified</strong>. It must never be used for real payroll.</p>}
-<section class="list-panel run-panel"><div class="form-row"><label>Select draft cutoff<InputSelect @bind-Value="selectedId"><option value="">Choose a cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy") · cutoff @p.CutoffNumber</option>}</InputSelect></label><button class="secondary-button" @onclick="LoadPreviewAsync">Load payroll</button></div>
-@if(selected is not null){<div class="section-heading"><div><h2>@selected.StartDate.ToString("dd MMM yyyy") – @selected.EndDate.ToString("dd MMM yyyy")</h2><p>Pay date @selected.PayDate.ToString("dd MMM yyyy") · @selected.WorkingDays working days · State @selected.State</p></div><span class="quiet-meta">@rows.Count entries</span></div>
-<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Attendance</th><th>Basic pay</th><th>Existing state</th></tr></thead><tbody>@foreach(var row in rows){<tr><td>@row.EmployeeName</td><td>@row.PaidDays / @selected.WorkingDays</td><td class="money">₱@row.Gross.ToString("N2")</td><td>@row.State</td></tr>}</tbody></table></div>
-<p class="review-notice">Statutory rule versions are checked for this pay date. Approval is unavailable while any required rule is unverified or missing.</p>
-@if(DemoModeEnabled && selected.PayDate >= new DateOnly(2026,1,1)){<div class="review-notice" role="alert"><strong>DEMO ONLY — PhilHealth 2026 is not officially verified.</strong> The system will carry forward the 2025 rate. This test calculation is not valid for real payroll. <label class="check-row"><InputCheckbox @bind-Value="demoAcknowledged" /> I understand this is a demo-only, unverified calculation</label></div>}
-<div class="action-row"><button class="secondary-button" @onclick="SubmitAsync" disabled="@(selected.State!=PayrollState.Draft)">Submit for review</button><button class="primary-button" @onclick="ApproveAsync" disabled="@(selected.State!=PayrollState.ForReview)">Approve and snapshot</button><button class="secondary-button" @onclick="ReleaseAsync" disabled="@(selected.State!=PayrollState.Approved)">Release payslips</button><button class="secondary-button danger-button" @onclick="VoidAsync" disabled="@(selected.State is not (PayrollState.Draft or PayrollState.ForReview))">Void draft run</button></div>
-@if(selected.State is PayrollState.Draft or PayrollState.ForReview){<label>Reason to void this unapproved run<InputTextArea @bind-Value="voidPeriodReason" rows="2" /></label>}
-}
-@if(message is not null){<p role="status">@message</p>}
-</section>
 <section class="list-panel run-panel">
- <div class="section-heading"><div><h2>Payroll history</h2><p>Approved values are preserved; corrections create linked records.</p></div></div>
- @if(history.Count==0){<div class="empty-state"><h3>No payroll records yet</h3><p>Open a cutoff, save attendance, then submit it for review.</p><a href="/periods">Open pay periods</a></div>}
- else{<div class="table-wrap"><table><thead><tr><th>Period</th><th>Employee</th><th>Gross</th><th>Employee deductions</th><th>Employer contributions</th><th>Net</th><th>State</th><th>Actions</th></tr></thead><tbody>
- @foreach(var e in history){<tr><td>@e.PayPeriod.StartDate.ToString("dd MMM")–@e.PayPeriod.EndDate.ToString("dd MMM yyyy")</td><td>@e.Employee.GivenName @e.Employee.FamilyName @if(e.CorrectsEntryId is not null){<small class="quiet-meta">Correction for @e.CorrectsEntryId</small>}</td><td class="money">₱@e.GrossPay.ToString("N2")</td><td class="money">₱@e.EmployeeDeductions.ToString("N2")</td><td class="money">₱@e.EmployerContributions.ToString("N2")</td><td class="money">₱@e.NetPay.ToString("N2")</td><td>@e.State</td><td class="action-cell">
-  @if(e.State==PayrollState.Released){<a href="/payslips/@e.Id/pdf">PDF</a>}
-   @if(CanCorrect(e)){<button class="text-button" @onclick="()=>BeginCorrection(e)">Correct</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void</button>}
-  @if(e.CorrectsEntryId is not null&&e.State==PayrollState.Draft){<button class="text-button" @onclick="()=>SubmitCorrectionAsync(e.Id)">Submit correction</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void draft</button>}
-  @if(e.CorrectsEntryId is not null&&e.State==PayrollState.ForReview){<button class="text-button" @onclick="()=>ApproveCorrectionAsync(e.Id)">Approve correction</button>}
-  @if(e.CorrectsEntryId is not null&&e.State==PayrollState.Approved){<button class="text-button" @onclick="()=>ReleaseCorrectionAsync(e.Id)">Release replacement</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void correction</button>}
- </td></tr>}
- </tbody></table></div>}
- @if(DemoModeEnabled && history.Any(x=>x.CorrectsEntryId is not null&&x.State==PayrollState.ForReview&&x.PayPeriod.PayDate>=new DateOnly(2026,1,1))){<p class="review-notice" role="alert"><strong>DEMO ONLY — PhilHealth 2026 is not officially verified.</strong> Approval uses the 2025 rate carry-forward. <label class="check-row"><InputCheckbox @bind-Value="correctionDemoAcknowledged" /> I acknowledge the unverified demo-only rate</label></p>}
+    <div class="section-heading">
+        <div><h2>Load a draft cutoff</h2><p>Only cutoffs in Draft can be calculated and reviewed.</p></div>
+    </div>
+    <div class="form-row run-controls"><label>Select draft cutoff<InputSelect @bind-Value="selectedId"><option value="">Choose a cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy") · cutoff @p.CutoffNumber</option>}</InputSelect></label><button class="secondary-button" @onclick="LoadPreviewAsync">Load payroll</button></div>
+    @if(selected is not null){
+        <div class="section-heading run-heading">
+            <div>
+                <h2>@selected.StartDate.ToString("dd MMM yyyy") – @selected.EndDate.ToString("dd MMM yyyy")</h2>
+                <p>Pay date @selected.PayDate.ToString("dd MMM yyyy") · @selected.WorkingDays working days · State @selected.State</p>
+            </div>
+            <span class="quiet-meta">@rows.Count entries</span>
+        </div>
+        <div class="table-wrap"><table class="preview-table"><thead><tr><th>Employee</th><th>Attendance</th><th class="money">Basic pay</th><th>Existing state</th></tr></thead><tbody>@foreach(var row in rows){<tr><td class="cell-strong">@row.EmployeeName</td><td class="mono">@row.PaidDays / @selected.WorkingDays</td><td class="money">₱@row.Gross.ToString("N2")</td><td class="status-cell">@row.State</td></tr>}</tbody></table></div>
+        <p class="review-notice">Statutory rule versions are checked for this pay date. Approval is unavailable while any required rule is unverified or missing.</p>
+        @if(DemoModeEnabled && selected.PayDate >= new DateOnly(2026,1,1)){<div class="review-notice" role="alert"><strong>DEMO ONLY — PhilHealth 2026 is not officially verified.</strong> The system will carry forward the 2025 rate. This test calculation is not valid for real payroll. <label class="check-row"><InputCheckbox @bind-Value="demoAcknowledged" /> I understand this is a demo-only, unverified calculation</label></div>}
+        <div class="action-row"><button class="secondary-button" @onclick="SubmitAsync" disabled="@(selected.State!=PayrollState.Draft)">Submit for review</button><button class="primary-button" @onclick="ApproveAsync" disabled="@(selected.State!=PayrollState.ForReview)">Approve and snapshot</button><button class="secondary-button" @onclick="ReleaseAsync" disabled="@(selected.State!=PayrollState.Approved)">Release payslips</button><button class="secondary-button danger-button" @onclick="VoidAsync" disabled="@(selected.State is not (PayrollState.Draft or PayrollState.ForReview))">Void draft run</button></div>
+        @if(selected.State is PayrollState.Draft or PayrollState.ForReview){<label class="void-reason">Reason to void this unapproved run<InputTextArea @bind-Value="voidPeriodReason" rows="2" /></label>}
+    }
+    @if(message is not null){<p class="form-status" role="status">@message</p>}
 </section>
-@if(correctionEntry is not null){<section class="form-panel workflow-panel"><h2>Prepare linked correction</h2><p>Original snapshot remains unchanged. The replacement must pass review, approval, and release.</p><p>@correctionEntry.Employee.GivenName @correctionEntry.Employee.FamilyName · @correctionEntry.PayPeriod.StartDate.ToString("dd MMM yyyy")–@correctionEntry.PayPeriod.EndDate.ToString("dd MMM yyyy")</p><label>Corrected paid days<InputNumber @bind-Value="correctionPaidDays" min="0" max="@correctionEntry.PayPeriod.WorkingDays" /></label><label>Reason for correction<InputTextArea @bind-Value="correctionReason" rows="3" /></label><div class="action-row"><button class="primary-button" @onclick="SaveCorrectionDraftAsync">Save correction draft</button><button class="secondary-button" @onclick="CancelCorrection">Cancel</button></div></section>}
-@if(voidEntryId is not null){<section class="form-panel workflow-panel"><h2>Void payroll record</h2><p>Voiding hides a released payslip and keeps its approved snapshot and audit history.</p><label>Reason<InputTextArea @bind-Value="voidReason" rows="3" /></label><div class="action-row"><button class="secondary-button danger-button" @onclick="VoidEntryAsync">Confirm void</button><button class="secondary-button" @onclick="CancelVoid">Cancel</button></div></section>}
+<section class="list-panel run-panel history-panel">
+    <div class="section-heading"><div><h2>Payroll history</h2><p>Approved values are preserved; corrections create linked records.</p></div></div>
+    @if(history.Count==0){<div class="empty-state"><h3>No payroll records yet</h3><p>Open a cutoff, save attendance, then submit it for review.</p><a href="/periods">Open pay periods</a></div>}
+    else{<div class="table-wrap"><table class="history-table"><thead><tr><th>Period</th><th>Employee</th><th class="money">Gross</th><th class="money">Employee deductions</th><th class="money">Employer contributions</th><th class="money">Net</th><th>State</th><th>Actions</th></tr></thead><tbody>
+    @foreach(var e in history){<tr><td class="mono">@e.PayPeriod.StartDate.ToString("dd MMM")–@e.PayPeriod.EndDate.ToString("dd MMM yyyy")</td><td class="cell-strong">@e.Employee.GivenName @e.Employee.FamilyName @if(e.CorrectsEntryId is not null){<small class="quiet-meta">Correction for @e.CorrectsEntryId</small>}</td><td class="money">₱@e.GrossPay.ToString("N2")</td><td class="money">₱@e.EmployeeDeductions.ToString("N2")</td><td class="money">₱@e.EmployerContributions.ToString("N2")</td><td class="money">₱@e.NetPay.ToString("N2")</td><td class="status-cell">@e.State</td><td class="action-cell">
+      @if(e.State==PayrollState.Released){<a href="/payslips/@e.Id/pdf">PDF</a>}
+      @if(CanCorrect(e)){<button class="text-button" @onclick="()=>BeginCorrection(e)">Correct</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void</button>}
+      @if(e.CorrectsEntryId is not null&&e.State==PayrollState.Draft){<button class="text-button" @onclick="()=>SubmitCorrectionAsync(e.Id)">Submit correction</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void draft</button>}
+      @if(e.CorrectsEntryId is not null&&e.State==PayrollState.ForReview){<button class="text-button" @onclick="()=>ApproveCorrectionAsync(e.Id)">Approve correction</button>}
+      @if(e.CorrectsEntryId is not null&&e.State==PayrollState.Approved){<button class="text-button" @onclick="()=>ReleaseCorrectionAsync(e.Id)">Release replacement</button><button class="text-button danger-text" @onclick="()=>BeginVoid(e)">Void correction</button>}
+    </td></tr>}
+    </tbody></table></div>}
+    @if(DemoModeEnabled && history.Any(x=>x.CorrectsEntryId is not null&&x.State==PayrollState.ForReview&&x.PayPeriod.PayDate>=new DateOnly(2026,1,1))){<p class="review-notice" role="alert"><strong>DEMO ONLY — PhilHealth 2026 is not officially verified.</strong> Approval uses the 2025 rate carry-forward. <label class="check-row"><InputCheckbox @bind-Value="correctionDemoAcknowledged" /> I acknowledge the unverified demo-only rate</label></p>}
+</section>
+@if(correctionEntry is not null){
+    <section class="form-panel workflow-panel">
+        <p class="eyebrow">Correction</p>
+        <h2>Prepare linked correction</h2>
+        <p>Original snapshot remains unchanged. The replacement must pass review, approval, and release.</p>
+        <p class="workflow-meta">@correctionEntry.Employee.GivenName @correctionEntry.Employee.FamilyName · @correctionEntry.PayPeriod.StartDate.ToString("dd MMM yyyy")–@correctionEntry.PayPeriod.EndDate.ToString("dd MMM yyyy")</p>
+        <label>Corrected paid days<InputNumber @bind-Value="correctionPaidDays" min="0" max="@correctionEntry.PayPeriod.WorkingDays" /></label>
+        <label>Reason for correction<InputTextArea @bind-Value="correctionReason" rows="3" /></label>
+        <div class="action-row"><button class="primary-button" @onclick="SaveCorrectionDraftAsync">Save correction draft</button><button class="secondary-button" @onclick="CancelCorrection">Cancel</button></div>
+    </section>
+}
+@if(voidEntryId is not null){
+    <section class="form-panel workflow-panel">
+        <p class="eyebrow">Void record</p>
+        <h2>Void payroll record</h2>
+        <p>Voiding hides a released payslip and keeps its approved snapshot and audit history.</p>
+        <label>Reason<InputTextArea @bind-Value="voidReason" rows="3" /></label>
+        <div class="action-row"><button class="secondary-button danger-button" @onclick="VoidEntryAsync">Confirm void</button><button class="secondary-button" @onclick="CancelVoid">Cancel</button></div>
+    </section>
+}
 
 @code {
  private List<PayPeriod> periods=[];private List<PayrollEntry> history=[];private List<PreviewRow> rows=[];private PayPeriod? selected;private Guid? selectedId;private string? message;private bool demoAcknowledged;private string? voidPeriodReason;private PayrollEntry? correctionEntry;private int correctionPaidDays;private string? correctionReason;private bool correctionDemoAcknowledged;private Guid? voidEntryId;private string? voidReason;

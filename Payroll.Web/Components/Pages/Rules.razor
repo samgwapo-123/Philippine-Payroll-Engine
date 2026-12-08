@@ -10,17 +10,37 @@
 @inject AuthenticationStateProvider Authentication
 
 <PageTitle>Statutory rules · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">CONTROL / EFFECTIVE-DATED DATA</p><h1>Statutory rule tables</h1><p class="lead">Each agency schedule is independent. Unverified schedules cannot be used for approved payroll.</p></div></section>
-<div class="work-grid"><section class="form-panel"><h2>Add rule version</h2>
-<EditForm Model="form" OnValidSubmit="SaveAsync"><label>Agency<InputSelect @bind-Value="form.Agency"><option value="Sss">SSS</option><option value="PhilHealth">PhilHealth</option><option value="PagIbig">Pag-IBIG</option><option value="Bir">BIR withholding</option></InputSelect></label>
-<label>Version<InputText @bind-Value="form.Version" required /></label><div class="form-row"><label>Effective from<InputDate @bind-Value="form.From" /></label><label>Effective to, optional<InputDate @bind-Value="form.To" /></label></div>
-<label>Official source URL<InputText @bind-Value="form.SourceUrl" type="url" required /></label>
-<div class="form-row"><label>Source publication date, if stated<InputDate @bind-Value="form.SourcePublishedOn" /></label><label>Applicability<InputTextArea @bind-Value="form.Applicability" rows="3" required /></label></div>
-<div class="form-row"><label>Contribution base floor, optional<InputNumber @bind-Value="form.ContributionFloor" /></label><label>Contribution base ceiling, optional<InputNumber @bind-Value="form.ContributionCeiling" /></label></div>
-<label>Rule bands JSON<InputTextArea @bind-Value="form.BandsJson" rows="5" /></label><label class="check-row"><InputCheckbox @bind-Value="form.ConfirmVerified" /> I checked every band against this official source</label>
-<p class="review-notice">New rule tables are blocked unless you enter the bracket values and explicitly verify them against the official source.</p><button class="primary-button" type="submit">Save rule version</button></EditForm>
-@if(message is not null){<p role="status">@message</p>}</section>
-<section class="list-panel"><h2>Effective rule versions</h2>@if(rules.Count==0){<div class="empty-state"><h3>No statutory rules loaded</h3><p>Import source checked schedules before approving payroll.</p></div>}else{<div class="table-wrap"><table><thead><tr><th>Agency</th><th>Version</th><th>Effective dates</th><th>Applicability</th><th>Source</th><th>Status</th></tr></thead><tbody>@foreach(var rule in rules){<tr><td>@rule.Agency</td><td>@rule.Version</td><td>@rule.EffectiveFrom.ToString("dd MMM yyyy") – @(rule.EffectiveTo?.ToString("dd MMM yyyy")??"open")</td><td>@rule.Applicability</td><td><a href="@rule.SourceUrl" target="_blank" rel="noopener">@(rule.DemoOnly ? "Prior-year reference source" : "Official source")</a><br/><small>Published: @(rule.SourcePublishedOn?.ToString("dd MMM yyyy") ?? "Not stated")</small></td><td>@(rule.DemoOnly ? "DEMO ONLY · NOT OFFICIALLY VERIFIED" : rule.NeedsVerification ? "Needs verification" : $"Verified {rule.VerifiedOn:dd MMM yyyy}")</td></tr>}</tbody></table></div>}</section></div>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Control · Effective-dated data</p>
+        <h1>Statutory rule tables</h1>
+        <p class="lead">Each agency schedule is independent. Unverified schedules cannot be used for approved payroll.</p>
+    </div>
+</section>
+<div class="work-grid rules-grid">
+    <section class="form-panel">
+        <h2>Add rule version</h2>
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <label>Agency<InputSelect @bind-Value="form.Agency"><option value="Sss">SSS</option><option value="PhilHealth">PhilHealth</option><option value="PagIbig">Pag-IBIG</option><option value="Bir">BIR withholding</option></InputSelect></label>
+            <label>Version<InputText @bind-Value="form.Version" required /></label>
+            <div class="form-row"><label>Effective from<InputDate @bind-Value="form.From" /></label><label>Effective to, optional<InputDate @bind-Value="form.To" /></label></div>
+            <label>Official source URL<InputText @bind-Value="form.SourceUrl" type="url" required /></label>
+            <div class="form-row"><label>Source publication date, if stated<InputDate @bind-Value="form.SourcePublishedOn" /></label><label>Applicability<InputTextArea @bind-Value="form.Applicability" rows="3" required /></label></div>
+            <div class="form-row"><label>Contribution base floor, optional<InputNumber @bind-Value="form.ContributionFloor" /></label><label>Contribution base ceiling, optional<InputNumber @bind-Value="form.ContributionCeiling" /></label></div>
+            <label>Rule bands JSON<InputTextArea @bind-Value="form.BandsJson" rows="5" class="mono-input" /></label>
+            <label class="check-row"><InputCheckbox @bind-Value="form.ConfirmVerified" /> I checked every band against this official source</label>
+            <p class="review-notice">New rule tables are blocked unless you enter the bracket values and explicitly verify them against the official source.</p>
+            <button class="primary-button" type="submit">Save rule version</button>
+        </EditForm>
+        @if(message is not null){<p class="form-status" role="status">@message</p>}
+    </section>
+    <section class="list-panel">
+        <div class="section-heading">
+            <div><h2>Effective rule versions</h2><p>Source links and verification state travel with each schedule.</p></div>
+        </div>
+        @if(rules.Count==0){<div class="empty-state"><h3>No statutory rules loaded</h3><p>Import source checked schedules before approving payroll.</p></div>}else{<div class="table-wrap"><table class="rules-table"><thead><tr><th>Agency</th><th>Version</th><th>Effective dates</th><th>Applicability</th><th>Source</th><th>Status</th></tr></thead><tbody>@foreach(var rule in rules){<tr><td class="cell-strong">@rule.Agency</td><td class="mono">@rule.Version</td><td class="mono">@rule.EffectiveFrom.ToString("dd MMM yyyy") – @(rule.EffectiveTo?.ToString("dd MMM yyyy")??"open")</td><td>@rule.Applicability</td><td><a href="@rule.SourceUrl" target="_blank" rel="noopener">@(rule.DemoOnly ? "Prior-year reference source" : "Official source")</a><br/><small>Published: @(rule.SourcePublishedOn?.ToString("dd MMM yyyy") ?? "Not stated")</small></td><td class="status-cell">@(rule.DemoOnly ? "DEMO ONLY · NOT OFFICIALLY VERIFIED" : rule.NeedsVerification ? "Needs verification" : $"Verified {rule.VerifiedOn:dd MMM yyyy}")</td></tr>}</tbody></table></div>}
+    </section>
+</div>
 @code {
  private List<StatutoryRule> rules=[];private RuleForm form=new();private string? message;
  protected override async Task OnInitializedAsync()=>rules=await Db.StatutoryRules.AsNoTracking().OrderBy(x=>x.Agency).ThenByDescending(x=>x.EffectiveFrom).ToListAsync();

@@ -1,8 +1,17 @@
 ﻿@page "/Account/Lockout"
 
-<PageTitle>Locked out</PageTitle>
+<PageTitle>Locked out · Payroll Engine</PageTitle>
 
-<header>
-    <h1 class="text-danger">Locked out</h1>
-    <p class="text-danger" role="alert">This account has been locked out, please try again later.</p>
-</header>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Account</p>
+        <h1>Account locked</h1>
+        <p class="lead">Too many unsuccessful sign-in attempts were recorded for this account.</p>
+    </div>
+</section>
+
+<section class="error-state" role="alert">
+    <h2>Try again later</h2>
+    <p>This account has been locked out. Wait a few minutes, then sign in again or contact the café owner.</p>
+    <a class="secondary-button" href="Account/Login">Return to sign in</a>
+</section>

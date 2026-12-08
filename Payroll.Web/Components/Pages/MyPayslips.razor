@@ -9,10 +9,76 @@
 @inject ApplicationDbContext Db
 @inject AuthenticationStateProvider Authentication
 <PageTitle>My payslips · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">EMPLOYEE / PRIVATE</p><h1>My payslips</h1><p class="lead">Only released payslips linked to your employee account appear here.</p></div></section>
-<section class="list-panel run-panel">
- @if(entries.Count==0){<div class="empty-state"><h2>No released payslips yet</h2><p>Your employer will publish a payslip here after payroll is released.</p></div>}
- else{<div class="table-wrap"><table><thead><tr><th>Period</th><th>Pay date</th><th>Gross</th><th>Deductions</th><th>Net pay</th><th>Rule status</th><th></th></tr></thead><tbody>@foreach(var item in entries){<tr><td>@item.PayPeriod.StartDate.ToString("dd MMM")–@item.PayPeriod.EndDate.ToString("dd MMM yyyy")</td><td>@item.PayPeriod.PayDate.ToString("dd MMM yyyy")</td><td class="money">₱@item.GrossPay.ToString("N2")</td><td class="money">₱@item.EmployeeDeductions.ToString("N2")</td><td class="money">₱@item.NetPay.ToString("N2")</td><td>@RuleStatus(item.SnapshotJson)</td><td><a href="/payslips/@item.Id/pdf">Download PDF</a></td></tr><tr><td colspan="7"><details><summary>Calculation, rule versions and source</summary>@if(IsDemoOnly(item.SnapshotJson)){<p class="review-notice" role="alert">DEMO ONLY — PhilHealth 2026 carried forward the 2025 rate. Not officially verified; not for real payroll.</p>}<p>@Formula(item.SnapshotJson) · @RuleVersions(item.SnapshotJson)</p><div class="table-wrap"><table><thead><tr><th>Component</th><th>Formula</th><th>Rule version</th><th>Employee share</th><th>Employer share</th></tr></thead><tbody>@foreach(var part in Components(item.SnapshotJson)){<tr><td>@part.Name</td><td>@part.Formula</td><td>@part.RuleVersion</td><td>₱@part.EmployeeAmount.ToString("N2")</td><td>₱@part.EmployerAmount.ToString("N2")</td></tr>}</tbody></table></div><ul>@foreach(var source in Sources(item.SnapshotJson)){<li>@source.Agency @source.Version · @source.EffectiveDates · @source.Applicability · <a href="@source.Url" target="_blank" rel="noopener">Official source</a></li>}</ul></details></td></tr>}}</tbody></table></div>}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Employee · Private</p>
+        <h1>My payslips</h1>
+        <p class="lead">Only released payslips linked to your employee account appear here.</p>
+    </div>
+</section>
+<section class="list-panel run-panel payslips-panel">
+    @if (entries.Count == 0)
+    {
+        <div class="empty-state">
+            <h2>No released payslips yet</h2>
+            <p>Your employer will publish a payslip here after payroll is released.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="payslip-table">
+                <thead>
+                    <tr><th>Period</th><th>Pay date</th><th class="money">Gross</th><th class="money">Deductions</th><th class="money">Net pay</th><th>Rule status</th><th><span class="visually-hidden">Payslip file</span></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in entries)
+                    {
+                        <tr>
+                            <td class="mono">@item.PayPeriod.StartDate.ToString("dd MMM")–@item.PayPeriod.EndDate.ToString("dd MMM yyyy")</td>
+                            <td class="mono">@item.PayPeriod.PayDate.ToString("dd MMM yyyy")</td>
+                            <td class="money">₱@item.GrossPay.ToString("N2")</td>
+                            <td class="money">₱@item.EmployeeDeductions.ToString("N2")</td>
+                            <td class="money payslip-net">₱@item.NetPay.ToString("N2")</td>
+                            <td class="payslip-status">@RuleStatus(item.SnapshotJson)</td>
+                            <td class="payslip-file"><a href="/payslips/@item.Id/pdf">Download PDF</a></td>
+                        </tr>
+                        <tr class="trace-row">
+                            <td colspan="7" class="trace-cell">
+                                <details class="trace-details">
+                                    <summary>Calculation, rule versions and source</summary>
+                                    @if (IsDemoOnly(item.SnapshotJson))
+                                    {
+                                        <p class="review-notice" role="alert">DEMO ONLY — PhilHealth 2026 carried forward the 2025 rate. Not officially verified; not for real payroll.</p>
+                                    }
+                                    <p class="trace-formula">@Formula(item.SnapshotJson) · @RuleVersions(item.SnapshotJson)</p>
+                                    <div class="table-wrap">
+                                        <table class="trace-table">
+                                            <thead>
+                                                <tr><th>Component</th><th>Formula</th><th>Rule version</th><th class="money">Employee share</th><th class="money">Employer share</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var part in Components(item.SnapshotJson))
+                                                {
+                                                    <tr><td class="cell-strong">@part.Name</td><td class="trace-formula">@part.Formula</td><td class="mono">@part.RuleVersion</td><td class="money">₱@part.EmployeeAmount.ToString("N2")</td><td class="money">₱@part.EmployerAmount.ToString("N2")</td></tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <ul class="trace-sources">
+                                        @foreach (var source in Sources(item.SnapshotJson))
+                                        {
+                                            <li>@source.Agency @source.Version · @source.EffectiveDates · @source.Applicability · <a href="@source.Url" target="_blank" rel="noopener">Official source</a></li>
+                                        }
+                                    </ul>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>
 @code{
  private List<PayrollEntry> entries=[];

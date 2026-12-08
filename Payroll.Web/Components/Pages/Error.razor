@@ -1,12 +1,21 @@
 ﻿@page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+<PageTitle>Error · Payroll Engine</PageTitle>
+
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Something went wrong</p>
+        <h1>We could not load this page</h1>
+        <p class="lead">The request could not be completed. Nothing was changed in the payroll records.</p>
+    </div>
+</section>
 
 <section class="error-state" role="alert">
-    <h1>We could not load this page</h1>
+    <h2>What to do next</h2>
     <p>Please try again. If this continues, share the request reference with the system owner.</p>
     @if (ShowRequestId) { <p><strong>Request reference:</strong> <code>@RequestId</code></p> }
+    <a class="secondary-button" href="/">Return to the payroll desk</a>
 </section>
 
 @code{

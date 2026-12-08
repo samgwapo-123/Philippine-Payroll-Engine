@@ -10,22 +10,31 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Register confirmation</PageTitle>
+<PageTitle>Register confirmation · Payroll Engine</PageTitle>
 
-<h1>Register confirmation</h1>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Account</p>
+        <h1>Confirm your account</h1>
+        <p class="lead">One more step is needed before the account can sign in.</p>
+    </div>
+</section>
 
 <StatusMessage Message="@statusMessage" />
 
 @if (emailConfirmationLink is not null)
 {
-    <p>
-        This app does not currently have a real email sender registered, see <a href="https://aka.ms/aspaccountconf">these docs</a> for how to configure a real email sender.
-        Normally this would be emailed: <a href="@emailConfirmationLink">Click here to confirm your account</a>
-    </p>
+    <section class="empty-state">
+        <h2>Demo confirmation link</h2>
+        <p>This demo has no live email sender. <a href="@emailConfirmationLink">Confirm the account with this generated link</a>.</p>
+    </section>
 }
 else
 {
-    <p role="alert">Please check your email to confirm your account.</p>
+    <section class="empty-state" role="alert">
+        <h2>Check your email</h2>
+        <p>Please check your email to confirm your account.</p>
+    </section>
 }
 
 @code {

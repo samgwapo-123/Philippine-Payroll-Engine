@@ -1,19 +1,30 @@
 ﻿@inherits LayoutComponentBase
 
+<a class="skip-link" href="#main-content">Skip to content</a>
+
 <div class="page">
-    <div class="sidebar">
+    <aside class="sidebar" aria-label="Sidebar">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <span>Payroll workspace · Fictional Cebu café</span>
-        </div>
+    <div class="app-main">
+        <header class="top-row">
+            <p class="workspace-note">
+                <span class="workspace-dot" aria-hidden="true"></span>
+                Fictional Cebu café · payroll workspace
+            </p>
+            <p class="workspace-meta">PHP · Semi-monthly</p>
+        </header>
 
-        <article class="content px-4">
+        <main id="main-content" class="content" tabindex="-1">
             @Body
-        </article>
-    </main>
+        </main>
+
+        <footer class="app-footer">
+            <p>Computation aid, not a compliance product. Fictional client and demo data.</p>
+            <p class="footer-mark">Cebu Café Payroll · demo</p>
+        </footer>
+    </div>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>

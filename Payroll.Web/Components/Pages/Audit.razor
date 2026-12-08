@@ -6,6 +6,17 @@
 @using Payroll.Web.Data
 @inject ApplicationDbContext Db
 <PageTitle>Audit log · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">CONTROL / HISTORY</p><h1>Audit log</h1><p class="lead">Append-only record of employee, attendance, and payroll approval changes.</p></div></section>
-<section class="list-panel run-panel">@if(entries.Count==0){<div class="empty-state"><h2>No audit events yet</h2><p>Changes to employees, attendance, and payroll will be recorded here.</p></div>}else{<div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Entity</th><th>Action</th><th>Record</th></tr></thead><tbody>@foreach(var entry in entries){<tr><td>@entry.OccurredAt.ToString("dd MMM yyyy HH:mm 'UTC'")</td><td>@entry.ActorUserId</td><td>@entry.EntityType</td><td>@entry.Action</td><td>@entry.EntityId</td></tr>}</tbody></table></div>}</section>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Control · History</p>
+        <h1>Audit log</h1>
+        <p class="lead">Append-only record of employee, attendance, and payroll approval changes.</p>
+    </div>
+</section>
+<section class="list-panel run-panel">
+    <div class="section-heading">
+        <div><h2>Recorded events</h2><p>The most recent 500 events, newest first.</p></div>
+    </div>
+    @if(entries.Count==0){<div class="empty-state"><h2>No audit events yet</h2><p>Changes to employees, attendance, and payroll will be recorded here.</p></div>}else{<div class="table-wrap"><table class="audit-table"><thead><tr><th>Time</th><th>Actor</th><th>Entity</th><th>Action</th><th>Record</th></tr></thead><tbody>@foreach(var entry in entries){<tr><td class="mono">@entry.OccurredAt.ToString("dd MMM yyyy HH:mm 'UTC'")</td><td class="mono break-anywhere">@entry.ActorUserId</td><td class="cell-strong">@entry.EntityType</td><td>@entry.Action</td><td class="mono break-anywhere">@entry.EntityId</td></tr>}</tbody></table></div>}
+</section>
 @code{private List<AuditLog> entries=[];protected override async Task OnInitializedAsync()=>entries=await Db.AuditLogs.AsNoTracking().OrderByDescending(x=>x.OccurredAt).Take(500).ToListAsync();}
