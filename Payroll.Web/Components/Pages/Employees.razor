@@ -19,16 +19,17 @@
             <div class="form-row"><label>Given name<InputText @bind-Value="form.GivenName" required /></label><label>Family name<InputText @bind-Value="form.FamilyName" required /></label></div>
             <label>Monthly basic salary<InputNumber @bind-Value="form.MonthlySalary" min="0" step="0.01" required /></label>
             <label>Employment start<InputDate @bind-Value="form.EmploymentStart" /></label>
-            <label>Masked government ID<InputText @bind-Value="form.GovernmentIdMasked" placeholder="••••••1234" /></label>
+            <label>Masked government ID<InputText @bind-Value="form.GovernmentIdMasked" placeholder="••••••1234" /><small>Store a masked value only. Never enter the complete government ID number.</small></label>
             <label>Employee login email, optional<InputText @bind-Value="form.Email" type="email" /></label>
             <button class="primary-button" type="submit">Save employee</button>
         </EditForm>
         @if (!string.IsNullOrWhiteSpace(message)) { <p role="status">@message</p> }
     </section>
-    <section class="list-panel"><div class="section-heading"><div><h2>Employee register</h2><p>Salary details are visible to Owner/Admin only.</p></div><span class="quiet-meta">@employees.Count records</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Number</th><th>Employee</th><th>Start date</th><th>Monthly salary</th><th>Status</th></tr></thead><tbody>
-      @foreach (var employee in employees) { <tr><td>@employee.EmployeeNumber</td><td>@employee.GivenName @employee.FamilyName</td><td>@employee.EmploymentStart.ToString("dd MMM yyyy")</td><td class="money">₱@employee.MonthlySalary.ToString("N2")</td><td>@(employee.Active ? "Active" : "Inactive")</td></tr> }
-      </tbody></table></div>
+    <section class="list-panel"><div class="section-heading"><div><h2>Employee register</h2><p>Salary and masked ID details are visible to Owner/Admin only.</p></div><span class="quiet-meta">@employees.Count records</span></div>
+      @if (employees.Count == 0) { <div class="empty-state"><h3>No employees yet</h3><p>Add a café employee to include them in pay periods.</p></div> }
+      else { <div class="table-wrap"><table><thead><tr><th>Number</th><th>Employee</th><th>Masked ID</th><th>Start date</th><th>Monthly salary</th><th>Status</th></tr></thead><tbody>
+      @foreach (var employee in employees) { <tr><td>@employee.EmployeeNumber</td><td>@employee.GivenName @employee.FamilyName</td><td>@(string.IsNullOrWhiteSpace(employee.GovernmentIdMasked) ? "Not provided" : employee.GovernmentIdMasked)</td><td>@employee.EmploymentStart.ToString("dd MMM yyyy")</td><td class="money">₱@employee.MonthlySalary.ToString("N2")</td><td>@(employee.Active ? "Active" : "Inactive")</td></tr> }
+      </tbody></table></div> }
     </section>
 </div>
 
@@ -41,6 +42,10 @@
     private async Task SaveAsync()
     {
         var number = form.EmployeeNumber.Trim();
+        if (string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(form.GivenName) || string.IsNullOrWhiteSpace(form.FamilyName) || form.MonthlySalary <= 0)
+        { message = "Employee number, name, and a positive monthly salary are required."; return; }
+        if (!string.IsNullOrWhiteSpace(form.GovernmentIdMasked) && form.GovernmentIdMasked.Any(char.IsDigit) && form.GovernmentIdMasked.Count(char.IsDigit) > 4)
+        { message = "Enter a masked ID ending in no more than four digits."; return; }
         if (await Db.Employees.AnyAsync(x => x.EmployeeNumber == number)) { message = "That employee number is already in use."; return; }
         var linkedUser=string.IsNullOrWhiteSpace(form.Email)?null:await Users.FindByEmailAsync(form.Email.Trim());
         if(!string.IsNullOrWhiteSpace(form.Email)&&linkedUser is null){message="No account exists for that employee email.";return;}

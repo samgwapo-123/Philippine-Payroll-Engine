@@ -45,6 +45,26 @@ public sealed class PayrollEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
     }
 
+    [Fact]
+    public async Task DevelopmentDemoSeedHasFictionalEmployeesMaskedIdsAndDistinctPeriodStates()
+    {
+        using var factory = new PayrollWebFactory(seedDemoCafe: true);
+        _ = factory.Services;
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var employees = await db.Employees.Where(x => x.EmployeeNumber.StartsWith("CAF-")).ToListAsync();
+        var states = await db.PayPeriods.Select(x => x.State).Distinct().ToListAsync();
+
+        Assert.Equal(15, employees.Count);
+        Assert.All(employees, employee => Assert.StartsWith("FAKE-ID-••••-", employee.GovernmentIdMasked));
+        Assert.Contains(PayrollState.Draft, states);
+        Assert.Contains(PayrollState.ForReview, states);
+        Assert.Contains(PayrollState.Approved, states);
+        Assert.Contains(PayrollState.Released, states);
+        Assert.Contains(PayrollState.Voided, states);
+        Assert.Empty(await db.PayrollEntries.ToListAsync());
+    }
+
     private static async Task<HttpResponseMessage> GetAsEmployeeAsync(HttpClient client, Guid entryId, string userId)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"/payslips/{entryId}/pdf");
@@ -93,7 +113,10 @@ public sealed class PayrollEndpointTests
 
     private sealed class PayrollWebFactory : WebApplicationFactory<Program>
     {
+        private readonly bool seedDemoCafe;
         private readonly string contentRoot = Path.Combine(Path.GetTempPath(), $"ph-payroll-e2e-{Guid.NewGuid():N}");
+
+        public PayrollWebFactory(bool seedDemoCafe = false) => this.seedDemoCafe = seedDemoCafe;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -101,7 +124,7 @@ public sealed class PayrollEndpointTests
             builder.UseEnvironment("Development");
             builder.UseContentRoot(contentRoot);
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "" }));
+                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() }));
             builder.ConfigureTestServices(services =>
             {
                 services.AddAuthentication(options =>

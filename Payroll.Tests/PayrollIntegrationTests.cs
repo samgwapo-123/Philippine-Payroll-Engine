@@ -246,6 +246,7 @@ public sealed class PayrollIntegrationTests
         Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL", db.Database.ProviderName);
         Assert.Contains("20261208120000_AddStatutoryRuleApplicability", db.Database.GetMigrations());
         Assert.Contains("20261208160000_AddDemoOnlyRuleFlag", db.Database.GetMigrations());
+        Assert.Contains("20261208170000_AddPayrollCorrectionDetails", db.Database.GetMigrations());
         Assert.Contains("20261207152310_InitialPostgreSql", db.Database.GetMigrations());
         Assert.False(db.Database.HasPendingModelChanges());
     }

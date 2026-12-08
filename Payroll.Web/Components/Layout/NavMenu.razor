@@ -4,7 +4,7 @@
 
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">Payroll.Web</a>
+        <a class="navbar-brand" href="">Cebu Café Payroll</a>
     </div>
 </div>
 
@@ -18,7 +18,8 @@
                 <div class="nav-item px-3"><NavLink class="nav-link" href="periods">Pay periods</NavLink></div>
                 <div class="nav-item px-3"><NavLink class="nav-link" href="rules">Rule tables</NavLink></div>
                 <div class="nav-item px-3"><NavLink class="nav-link" href="payroll">Payroll runs</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="reports">Contribution summary</NavLink></div>`r`n                <div class="nav-item px-3"><NavLink class="nav-link" href="audit">Audit log</NavLink></div>
+                <div class="nav-item px-3"><NavLink class="nav-link" href="reports">Contribution summary</NavLink></div>
+                <div class="nav-item px-3"><NavLink class="nav-link" href="audit">Audit log</NavLink></div>
             </Authorized>
         </AuthorizeView>
         <div class="nav-item px-3">
@@ -32,7 +33,7 @@
                 <div class="nav-item px-3"><NavLink class="nav-link" href="my-payslips">My payslips</NavLink></div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Manage">
-                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @context.User.Identity?.Name
+                            @context.User.Identity?.Name
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
@@ -40,7 +41,7 @@
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                         <button type="submit" class="nav-link">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
+                            Logout
                         </button>
                     </form>
                 </div>
@@ -48,12 +49,12 @@
             <NotAuthorized>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
+                        Create account
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
+                        Sign in
                     </NavLink>
                 </div>
             </NotAuthorized>

@@ -8,6 +8,8 @@ using Payroll.Web.Data;
 using QuestPDF.Fluent;
 
 var builder = WebApplication.CreateBuilder(args);
+if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var servicePort) && servicePort is > 0 and < 65536)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{servicePort}");
 
 if (builder.Environment.IsDevelopment())
 {
@@ -82,6 +84,7 @@ app.MapRazorComponents<App>()
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbContext db, System.Security.Claims.ClaimsPrincipal principal) =>
@@ -94,7 +97,8 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
     var amounts = SnapshotAmounts.Parse(entry.SnapshotJson);
     var data = new PayslipPdfData($"{entry.Employee.GivenName} {entry.Employee.FamilyName}", entry.Employee.EmployeeNumber,
         $"{entry.PayPeriod.StartDate:dd MMM yyyy} – {entry.PayPeriod.EndDate:dd MMM yyyy}", entry.PayPeriod.PayDate.ToString("dd MMM yyyy"),
-        entry.GrossPay, amounts.Sss, amounts.PhilHealth, amounts.PagIbig, entry.WithholdingTax, entry.NetPay, amounts.RuleVersions, amounts.DemoOnly, amounts.DemoWarning);
+        entry.GrossPay, amounts.Sss, amounts.PhilHealth, amounts.PagIbig, entry.WithholdingTax, entry.NetPay, amounts.RuleVersions,
+        amounts.Components, amounts.Sources, amounts.GrossFormula, amounts.DemoOnly, amounts.DemoWarning);
     return Results.File(new PayslipPdf(data).GeneratePdf(), "application/pdf", $"payslip-{entry.Employee.EmployeeNumber}-{entry.PayPeriod.PayDate:yyyyMMdd}.pdf");
 }).RequireAuthorization();
 
@@ -126,18 +130,42 @@ using (var scope = app.Services.CreateScope())
         }
         if (!await users.IsInRoleAsync(owner, "Owner")) await users.AddToRoleAsync(owner, "Owner");
     }
+    if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
+    {
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoCafeSeeder.SeedAsync(db, users, builder.Configuration["DemoCafe:EmployeeEmail"], builder.Configuration["DemoCafe:EmployeePassword"]);
+    }
 }
 
 app.Run();
 
 public partial class Program { }
 
-internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal PagIbig, string RuleVersions, bool DemoOnly = false, string? DemoWarning = null)
+internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal PagIbig, string RuleVersions, bool DemoOnly = false, string? DemoWarning = null,
+    IReadOnlyList<PayslipComponentLine>? Components = null, IReadOnlyList<PayslipRuleSource>? Sources = null, string GrossFormula = "Monthly salary ÷ 2 × paid days ÷ cutoff working days")
 {
     public static SnapshotAmounts Parse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return new(0, 0, 0, "Rule trace not available");
-        try { return System.Text.Json.JsonSerializer.Deserialize<SnapshotAmounts>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(0, 0, 0, "Rule trace not available"); }
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            var root = document.RootElement;
+            decimal Amount(string property) => root.TryGetProperty(property, out var value) && value.TryGetDecimal(out var amount) ? amount : 0m;
+            string Text(string property, string fallback = "") => root.TryGetProperty(property, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() ?? fallback : fallback;
+            var components = root.TryGetProperty("components", out var componentArray)
+                ? System.Text.Json.JsonSerializer.Deserialize<List<PayslipComponentLine>>(componentArray.GetRawText(), new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                : null;
+            var sources = root.TryGetProperty("ruleSources", out var sourceArray)
+                ? System.Text.Json.JsonSerializer.Deserialize<List<SnapshotRuleSource>>(sourceArray.GetRawText(), new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })?
+                    .Select(source => new PayslipRuleSource(source.Agency, source.Version, source.SourceUrl, $"{source.EffectiveFrom:yyyy-MM-dd} – {source.EffectiveTo?.ToString("yyyy-MM-dd") ?? "open"}", source.Applicability)).ToList()
+                : null;
+            return new(Amount("sss"), Amount("philHealth"), Amount("pagIbig"), Text("ruleVersions", "Rule trace not available"),
+                root.TryGetProperty("demoOnly", out var demo) && demo.ValueKind == System.Text.Json.JsonValueKind.True,
+                Text("demoWarning"), components, sources, Text("grossFormula", "Monthly salary ÷ 2 × paid days ÷ cutoff working days"));
+        }
         catch (System.Text.Json.JsonException) { return new(0, 0, 0, "Rule trace unavailable"); }
     }
+
+    private sealed record SnapshotRuleSource(string Agency, string Version, string SourceUrl, DateOnly EffectiveFrom, DateOnly? EffectiveTo, string Applicability);
 }
