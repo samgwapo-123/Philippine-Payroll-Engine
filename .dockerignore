@@ -1,0 +1,13 @@
+.git
+.dotnet-home
+**/bin
+**/obj
+**/out
+**/publish
+.env
+.env.*
+**/appsettings.Development.json
+**/secrets.json
+**/secrets.*.json
+**/.local-data-protection
+**/.local-dev-payroll.db
