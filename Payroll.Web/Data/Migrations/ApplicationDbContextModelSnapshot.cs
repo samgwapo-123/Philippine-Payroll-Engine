@@ -496,6 +496,9 @@ namespace Payroll.Web.Data.Migrations
                     b.Property<bool>("NeedsVerification")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("DemoOnly")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasColumnType("text");

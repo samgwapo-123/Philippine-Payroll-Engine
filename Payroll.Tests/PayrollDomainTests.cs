@@ -64,7 +64,7 @@ public sealed class PayrollDomainTests
     public void VerifiedRulesCarrySourcesDatesAndApplicablePayPeriods()
     {
         var schedules = StatutoryRuleCatalog.CreateVerifiedSchedules();
-        Assert.All(schedules.Where(x => x.Version != "PHIC-2026-pending-verification"), rule =>
+        Assert.All(schedules.Where(x => !x.DemoOnly), rule =>
         {
             Assert.StartsWith("https://", rule.SourceUrl);
             Assert.False(string.IsNullOrWhiteSpace(rule.Applicability));
@@ -73,12 +73,29 @@ public sealed class PayrollDomainTests
             Assert.NotEmpty(rule.Bands);
         });
 
-        var futurePhilHealth = Assert.Single(schedules, x => x.Version == "PHIC-2026-pending-verification");
+        var futurePhilHealth = Assert.Single(schedules, x => x.Version == "PHIC-2026-DEMO-CARRYFORWARD");
         Assert.True(futurePhilHealth.NeedsVerification);
-        Assert.Empty(futurePhilHealth.Bands);
+        Assert.True(futurePhilHealth.DemoOnly);
+        Assert.NotEmpty(futurePhilHealth.Bands);
+        Assert.Contains("NOT OFFICIALLY VERIFIED", futurePhilHealth.Applicability);
         Assert.True(futurePhilHealth.Applies(new DateOnly(2026, 12, 8)));
         Assert.False(RulesEffectiveOn(new DateOnly(2026, 12, 8)).TryGetValue(RuleAgency.PhilHealth, out var applicable)
             && !applicable.NeedsVerification);
+    }
+
+    [Fact]
+    public void PhilHealthCarryForwardRequiresExplicitDevelopmentDemoOptInAndRemainsUnverified()
+    {
+        var demoRule = StatutoryRuleCatalog.CreateVerifiedSchedules().Single(x => x.DemoOnly);
+        var calculator = new ScheduleContributionCalculator(RuleAgency.PhilHealth);
+
+        Assert.Throws<InvalidOperationException>(() => calculator.Calculate(30_000m, demoRule));
+        var result = calculator.Calculate(30_000m, demoRule, allowDemoOnly: true);
+
+        Assert.Equal(750m, result.EmployeeAmount);
+        Assert.Equal(750m, result.EmployerAmount);
+        Assert.True(result.NeedsVerification);
+        Assert.Contains("DEMO-CARRYFORWARD", result.RuleVersion);
     }
 
     [Fact]

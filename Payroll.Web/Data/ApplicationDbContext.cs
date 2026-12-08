@@ -65,7 +65,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             var originalVersion = entry.OriginalValues.GetValue<string>(nameof(StatutoryRule.Version));
             var replacingUnusablePlaceholder = originalNeedsVerification
                 && IsKnownPlaceholder(originalVersion)
-                && !entry.Entity.NeedsVerification;
+                && !string.Equals(originalVersion, entry.Entity.Version, StringComparison.Ordinal);
             if (!replacingUnusablePlaceholder)
                 throw new InvalidOperationException("A statutory rule version is immutable; add a new effective-dated version instead.");
         }
@@ -76,5 +76,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     private static bool IsKnownPlaceholder(string version) =>
         version.Contains("placeholder", StringComparison.OrdinalIgnoreCase)
         || version.Contains("sample", StringComparison.OrdinalIgnoreCase)
-        || version.Contains("seed", StringComparison.OrdinalIgnoreCase);
+        || version.Contains("seed", StringComparison.OrdinalIgnoreCase)
+        || version.Contains("pending-verification", StringComparison.OrdinalIgnoreCase);
 }

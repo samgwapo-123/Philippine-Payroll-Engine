@@ -4,7 +4,7 @@ using QuestPDF.Infrastructure;
 
 namespace Payroll.Web.Data;
 
-public sealed record PayslipPdfData(string Employee, string EmployeeNumber, string Period, string PayDate, decimal Gross, decimal Sss, decimal PhilHealth, decimal PagIbig, decimal Tax, decimal Net, string RuleVersions);
+public sealed record PayslipPdfData(string Employee, string EmployeeNumber, string Period, string PayDate, decimal Gross, decimal Sss, decimal PhilHealth, decimal PagIbig, decimal Tax, decimal Net, string RuleVersions, bool DemoOnly = false, string? DemoWarning = null);
 
 public sealed class PayslipPdf(PayslipPdfData data) : IDocument
 {
@@ -24,6 +24,8 @@ public sealed class PayslipPdf(PayslipPdfData data) : IDocument
         {
             c.Item().Text(data.Employee).FontSize(15).SemiBold();
             c.Item().Text($"Employee {data.EmployeeNumber} · {data.Period} · Pay date {data.PayDate}");
+            if (data.DemoOnly)
+                c.Item().PaddingTop(10).Border(1).BorderColor("A12A1F").Padding(8).Text(data.DemoWarning ?? "DEMO ONLY — PhilHealth rate is not officially verified. Not for real payroll.").FontColor("A12A1F").SemiBold();
             c.Item().PaddingTop(18).Table(t =>
             {
                 t.ColumnsDefinition(cols => { cols.RelativeColumn(3); cols.RelativeColumn(1); });

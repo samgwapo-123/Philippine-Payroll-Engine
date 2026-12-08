@@ -78,6 +78,7 @@ public sealed class StatutoryRule
     public DateOnly? VerifiedOn { get; set; }
     public string? VerifiedBy { get; set; }
     public bool NeedsVerification { get; set; } = true;
+    public bool DemoOnly { get; set; }
     public decimal? ContributionFloor { get; set; }
     public decimal? ContributionCeiling { get; set; }
     public string BandsJson { get; set; } = "[]";

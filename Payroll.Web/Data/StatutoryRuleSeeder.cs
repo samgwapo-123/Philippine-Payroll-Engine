@@ -32,7 +32,8 @@ public static class StatutoryRuleSeeder
     private static bool IsKnownPlaceholder(string version) =>
         version.Contains("placeholder", StringComparison.OrdinalIgnoreCase)
         || version.Contains("sample", StringComparison.OrdinalIgnoreCase)
-        || version.Contains("seed", StringComparison.OrdinalIgnoreCase);
+        || version.Contains("seed", StringComparison.OrdinalIgnoreCase)
+        || version.Contains("pending-verification", StringComparison.OrdinalIgnoreCase);
 
     private static StatutoryRule ToEntity(EffectiveRuleSet schedule)
     {
@@ -53,6 +54,7 @@ public static class StatutoryRuleSeeder
         entity.VerifiedOn = schedule.VerifiedOn;
         entity.VerifiedBy = schedule.NeedsVerification ? null : "Official-source review";
         entity.NeedsVerification = schedule.NeedsVerification;
+        entity.DemoOnly = schedule.DemoOnly;
         entity.ContributionFloor = schedule.ContributionFloor;
         entity.ContributionCeiling = schedule.ContributionCeiling;
         entity.BandsJson = JsonSerializer.Serialize(schedule.Bands);

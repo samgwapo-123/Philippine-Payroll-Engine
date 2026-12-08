@@ -31,7 +31,8 @@ public static class SqliteRuleSchemaCompatibility
                 ("Applicability", "TEXT NOT NULL DEFAULT ''"),
                 ("ContributionCeiling", "TEXT NULL"),
                 ("ContributionFloor", "TEXT NULL"),
-                ("SourcePublishedOn", "TEXT NULL")
+                ("SourcePublishedOn", "TEXT NULL"),
+                ("DemoOnly", "INTEGER NOT NULL DEFAULT 0")
             };
 
             foreach (var (name, declaration) in additions)

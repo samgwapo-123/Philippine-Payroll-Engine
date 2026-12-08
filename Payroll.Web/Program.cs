@@ -94,7 +94,7 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
     var amounts = SnapshotAmounts.Parse(entry.SnapshotJson);
     var data = new PayslipPdfData($"{entry.Employee.GivenName} {entry.Employee.FamilyName}", entry.Employee.EmployeeNumber,
         $"{entry.PayPeriod.StartDate:dd MMM yyyy} – {entry.PayPeriod.EndDate:dd MMM yyyy}", entry.PayPeriod.PayDate.ToString("dd MMM yyyy"),
-        entry.GrossPay, amounts.Sss, amounts.PhilHealth, amounts.PagIbig, entry.WithholdingTax, entry.NetPay, amounts.RuleVersions);
+        entry.GrossPay, amounts.Sss, amounts.PhilHealth, amounts.PagIbig, entry.WithholdingTax, entry.NetPay, amounts.RuleVersions, amounts.DemoOnly, amounts.DemoWarning);
     return Results.File(new PayslipPdf(data).GeneratePdf(), "application/pdf", $"payslip-{entry.Employee.EmployeeNumber}-{entry.PayPeriod.PayDate:yyyyMMdd}.pdf");
 }).RequireAuthorization();
 
@@ -132,7 +132,7 @@ app.Run();
 
 public partial class Program { }
 
-internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal PagIbig, string RuleVersions)
+internal sealed record SnapshotAmounts(decimal Sss, decimal PhilHealth, decimal PagIbig, string RuleVersions, bool DemoOnly = false, string? DemoWarning = null)
 {
     public static SnapshotAmounts Parse(string? json)
     {
