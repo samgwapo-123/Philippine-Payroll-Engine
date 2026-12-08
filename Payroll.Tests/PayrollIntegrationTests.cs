@@ -2,6 +2,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Domain;
 using Payroll.Web.Data;
+using Payroll.Web.Models;
+using Payroll.Web.Services;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 

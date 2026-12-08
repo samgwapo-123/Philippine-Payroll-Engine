@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Payroll.Web.Components;
 using Payroll.Web.Components.Account;
 using Payroll.Web.Data;
+using Payroll.Web.Models;
+using Payroll.Web.Services;
 using QuestPDF.Fluent;
 
 var builder = WebApplication.CreateBuilder(args);

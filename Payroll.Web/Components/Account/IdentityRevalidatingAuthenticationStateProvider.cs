@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
-using Payroll.Web.Data;
+using Payroll.Web.Models;
 
 namespace Payroll.Web.Components.Account;
 

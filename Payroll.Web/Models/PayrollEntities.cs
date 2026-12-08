@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Payroll.Domain;
 
-namespace Payroll.Web.Data;
+namespace Payroll.Web.Models;
 
 public sealed class Employee
 {

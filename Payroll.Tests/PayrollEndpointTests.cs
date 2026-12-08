@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Payroll.Domain;
 using Payroll.Web.Data;
+using Payroll.Web.Models;
 
 namespace Payroll.Tests;
 

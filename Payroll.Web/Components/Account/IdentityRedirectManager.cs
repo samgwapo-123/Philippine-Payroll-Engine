@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
-using Payroll.Web.Data;
+using Payroll.Web.Models;
 
 namespace Payroll.Web.Components.Account;
 

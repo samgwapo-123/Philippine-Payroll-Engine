@@ -19,14 +19,14 @@ The demo café needs a repeatable way to enter manual attendance, calculate semi
 - Employee payslip screen and PDF, including formulas, rule versions, source trace, and separate employee/employer component shares.
 - Owner contribution summary with employee contributions, employer contributions, BIR withholding, and net pay shown in separate columns.
 - Fictional café development seed: 15 employees, fake masked IDs, attendance for a draft cutoff, and periods in several workflow states. It does not precompute sample peso payroll records.
-- PostgreSQL in production, SQLite fallback for local Development, and EF migrations applied at application startup.
+- PostgreSQL through Supabase's session pooler, with EF migrations applied at application startup.
 
 ## Architecture
 
 - `Payroll.Domain`: calculation models, effective rule schedule contract, calculators, and workflow policies.
-- `Payroll.Web`: Blazor Web App with Interactive Server rendering, ASP.NET Core Identity, authorization, EF Core persistence, PDF generation, and UI.
+- `Payroll.Web/Components`: Blazor UI; `Models`: application and payroll models; `Services`: PDF generation; `Data`: EF Core context, migrations, and seeders.
 - `Payroll.Tests`: domain, database integration, workflow, and authenticated endpoint tests.
-- PostgreSQL is selected with `ConnectionStrings:DefaultConnection` or `PAYROLL_DATABASE`. Development without a connection string uses a local SQLite database. Production refuses to start without PostgreSQL configuration.
+- `PAYROLL_DATABASE` provides the PostgreSQL connection string in development and production. The application requires SSL and refuses to start without this setting. SQLite is used only by isolated automated tests.
 - Payroll calculations run on the server. Approved amounts and snapshots cannot be edited; corrections create new linked payroll entries.
 
 ## Philippine rules and verification
@@ -48,6 +48,41 @@ PhilHealth's official materials reviewed for this project document the 2025 prem
 
 For a Development demonstration only, setting `Payroll__AllowUnverifiedPhilHealth2026Demo=true` enables an explicit carry-forward of the 2025 schedule. It is off by default, cannot be enabled in Production, requires Owner acknowledgement, and is marked **“DEMO ONLY — NOT OFFICIALLY VERIFIED”** on the payroll screen, employee payslip screen, snapshot, and PDF. It must not be used for real payroll.
 
+## Supabase PostgreSQL setup
+
+1. Create a Supabase project and open **Connect**. Select the **Session pooler** connection mode. Use its host, port, database, and username; the session pooler supports EF migrations and PostgreSQL session behavior.
+2. Store the connection in .NET User Secrets for local development. Use Npgsql's key-value format and keep the password between `Password=` and the next semicolon:
+
+   ```powershell
+   dotnet user-secrets set "PAYROLL_DATABASE" "Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require" --project Payroll.Web
+   ```
+
+3. Configure the initial Owner and Development Employee credentials locally. The Development seed links the Employee to fictional record `CAF-001`:
+
+   ```powershell
+   dotnet user-secrets set "Bootstrap:OwnerEmail" "owner@example.test" --project Payroll.Web
+   dotnet user-secrets set "Bootstrap:OwnerPassword" "<choose-a-local-password>" --project Payroll.Web
+   dotnet user-secrets set "DemoCafe:EmployeeEmail" "employee@example.test" --project Payroll.Web
+   dotnet user-secrets set "DemoCafe:EmployeePassword" "<choose-a-local-password>" --project Payroll.Web
+   ```
+
+4. Start the app. It applies the EF migrations through the session pooler, creates the Owner and Employee roles, and seeds demo data only in Development. In Production, provide Owner bootstrap credentials as deployment secrets; register and link Employee accounts through the Owner employee screen.
+
+Production reads the same Npgsql key-value string from the environment variable **`PAYROLL_DATABASE`**. Set it in the hosting provider's secret settings, not in a committed file. Format: `Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require`. `SSL Mode=Require` is enforced by the application even if omitted.
+
+### Row level security
+
+The `20261208180000_EnableRowLevelSecurity` EF migration enables PostgreSQL RLS on all 14 application tables: all seven ASP.NET Core Identity tables and `Employees`, `PayPeriods`, `AttendanceRecords`, `PayrollEntries`, `StatutoryRules`, `AuditLogs`, and `PayrollApprovals`. It runs with the rest of the migrations at startup. Check status in the Supabase SQL Editor with:
+
+```sql
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+order by tablename;
+```
+
+RLS is an additional database boundary. The server connects with its private database credential, and application authorization still enforces employee ownership and released payslip access. Do not expose this connection string to browser code or use it as a client credential.
+
 ## Run locally
 
 Install the .NET 10 SDK, then from the repository root:
@@ -56,24 +91,11 @@ Install the .NET 10 SDK, then from the repository root:
 dotnet watch --project Payroll.Web
 ```
 
-With no database connection configured, Development uses a local SQLite file under `Payroll.Web`. The demo café seed is Development only. The demo Owner and Employee account passwords are never included in the repository; configure them locally before first startup:
+Complete the Supabase connection and local login secret steps above, then run:
 
 ```powershell
-dotnet user-secrets set "Bootstrap:OwnerEmail" "owner@example.test" --project Payroll.Web
-dotnet user-secrets set "Bootstrap:OwnerPassword" "<choose-a-local-demo-password>" --project Payroll.Web
-dotnet user-secrets set "DemoCafe:EmployeeEmail" "employee@example.test" --project Payroll.Web
-dotnet user-secrets set "DemoCafe:EmployeePassword" "<choose-a-local-demo-password>" --project Payroll.Web
+dotnet watch --project Payroll.Web
 ```
-
-The development seed creates the Owner when both `Bootstrap` settings are present, creates the Employee when both `DemoCafe` employee settings are present, and links the Employee account to the first fictional employee. Without those settings, application startup still works and the fictional employee data is seeded without login accounts. You can add the User Secrets later and restart; the Employee login will then be created and linked to `CAF-001`.
-
-For PostgreSQL, set a real connection string through User Secrets or an environment variable; never commit it:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<postgres-connection-string>" --project Payroll.Web
-```
-
-Or set `PAYROLL_DATABASE` in the process environment. PostgreSQL migrations run at startup. Development uses the SQLite fallback only when no connection string is supplied.
 
 ## Tests
 
@@ -81,28 +103,7 @@ Or set `PAYROLL_DATABASE` in the process environment. PostgreSQL migrations run 
 dotnet test PayrollEngine.sln
 ```
 
-Tests cover deterministic domain structure, rule verification gates and demo opt-in, immutable snapshots, report aggregates, migration/schema compatibility, and employee-only PDF endpoint access. Verified peso examples are intentionally not asserted until qualified review confirms the examples and current official rule interpretation. The package vulnerability scan must also reach NuGet's vulnerability feed to make a complete online assessment.
-
-## Docker and free preview deployment
-
-Build locally:
-
-```powershell
-docker build -t ph-payroll .
-docker run --rm -p 8080:8080 -e PORT=8080 -e PAYROLL_DATABASE="<postgres-connection-string>" ph-payroll
-```
-
-The container runs in Production mode and will refuse to start without PostgreSQL. It applies EF migrations on startup. Set `Bootstrap__OwnerEmail` and `Bootstrap__OwnerPassword` as deployment secrets so the initial Owner account is created. Never put credentials in Docker build arguments, source files, or committed environment files.
-
-One free preview setup, subject to provider terms and limits at deployment time:
-
-1. Create a PostgreSQL project with [Neon's Free plan](https://neon.com/pricing). In the Neon console, copy the pooled connection string and keep it private.
-2. Sign in to [Render](https://render.com/), create a Web Service from the repository, and select the repository's Dockerfile. Use a free instance for a portfolio preview.
-3. In the Render service environment, set `PAYROLL_DATABASE` to the Neon connection string, `Bootstrap__OwnerEmail` and `Bootstrap__OwnerPassword` to your own values, and `PORT=8080`. Keep `ASPNETCORE_ENVIRONMENT=Production`; demo seed mode will not run.
-4. Deploy and open `/healthz`. Sign in with the configured Owner account. Register an Employee account, then link that account to an employee record in the Owner employee screen.
-5. Do not enter real employee, tax, or government ID data. Review backups and provider limits before relying on the demo.
-
-Free hosting is for demonstration, not payroll operations. Render's free web services sleep after inactivity and use an ephemeral filesystem; its free PostgreSQL databases expire after 30 days. Neon currently describes its Free plan as including 1 GB of storage per project and 100 compute-hours per month. Recheck both providers' current terms before deployment. See [Render free instance limitations](https://render.com/docs/free), [Render Docker deployment](https://render.com/docs/docker), and [Render environment variables](https://render.com/docs/configure-environment-variables).
+Tests cover deterministic domain behavior, rule verification gates and demo opt-in, immutable snapshots, report aggregates, and employee-only payslip access. SQLite is configured only inside the integration test host; normal app startup always requires the Supabase PostgreSQL connection.
 
 ## Screenshots and live demo
 

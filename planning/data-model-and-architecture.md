@@ -41,7 +41,7 @@
 
 ## Suggested architecture
 
-The repository uses a Blazor Web App with Interactive Server, a pure `Payroll.Domain` calculation module, Entity Framework Core, PostgreSQL in configured deployments, and a SQLite Development fallback. Calculations run server-side. Rule versions carry their sources and applicability and are captured in immutable approval snapshots. The Development fallback upgrades its rule metadata columns without discarding the local database; PostgreSQL applies EF migrations.
+The repository uses a Blazor Web App with Interactive Server, a pure `Payroll.Domain` calculation module, Entity Framework Core, and Supabase PostgreSQL through the session pooler. Calculations run server-side. Rule versions carry their sources and applicability and are captured in immutable approval snapshots. The application always applies EF migrations at startup; SQLite is used only by isolated integration tests.
 
 ## Privacy and security notes
 

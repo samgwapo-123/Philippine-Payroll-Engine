@@ -27,7 +27,7 @@ The source-verified ₱30,000 example and contribution boundary cases are checke
 
 ## Integration/security tests
 
-- Existing SQLite Development schema adds rule metadata without clearing data, and seeds verified versions while retaining the pending PhilHealth CY2026 blocker.
+- The integration test host uses an isolated SQLite database; the application database is Supabase PostgreSQL and receives schema changes through EF migrations.
 - Verified rule versions and approved payroll amounts/snapshots reject mutation; state-only release remains permitted.
 - Report aggregation separates employee contributions, employer contributions, BIR withholding, and net, excluding voided records.
 - Payslip PDF generation emits a valid PDF containing the pinned rule-version data.

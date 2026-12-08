@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Domain;
+using Payroll.Web.Models;
 
 namespace Payroll.Web.Data;
 

@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
 using Payroll.Web.Components.Account.Pages;
 using Payroll.Web.Components.Account.Pages.Manage;
-using Payroll.Web.Data;
+using Payroll.Web.Models;
 
 namespace Microsoft.AspNetCore.Routing;
 
