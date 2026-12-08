@@ -79,6 +79,12 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
+        options.Password.RequiredLength = 6;
+        options.Password.RequiredUniqueChars = 1;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -166,7 +172,14 @@ try
             {
                 owner = new ApplicationUser { UserName = ownerEmail, Email = ownerEmail, EmailConfirmed = true };
                 var created = await users.CreateAsync(owner, ownerPassword);
-                if (!created.Succeeded) throw new InvalidOperationException("Configured bootstrap owner could not be created.");
+                if (!created.Succeeded)
+                {
+                    var errorCodes = created.Errors.Select(error => error.Code).ToArray();
+                    app.Logger.LogError(
+                        "Bootstrap Owner account creation failed validation. IdentityErrorCodes={IdentityErrorCodes}",
+                        errorCodes);
+                    throw new InvalidOperationException("Configured bootstrap owner could not be created.");
+                }
             }
             if (!await users.IsInRoleAsync(owner, "Owner")) await users.AddToRoleAsync(owner, "Owner");
         }
