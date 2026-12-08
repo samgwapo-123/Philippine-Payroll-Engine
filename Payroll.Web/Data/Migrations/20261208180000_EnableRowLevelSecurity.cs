@@ -5,7 +5,7 @@ namespace Payroll.Web.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
 [Migration("20261208180000_EnableRowLevelSecurity")]
-public sealed class EnableRowLevelSecurity : Migration
+public sealed partial class EnableRowLevelSecurity : Migration
 {
     private static readonly string[] Tables =
     [
