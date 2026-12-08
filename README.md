@@ -65,7 +65,7 @@ dotnet user-secrets set "DemoCafe:EmployeeEmail" "employee@example.test" --proje
 dotnet user-secrets set "DemoCafe:EmployeePassword" "<choose-a-local-demo-password>" --project Payroll.Web
 ```
 
-The development seed creates the Owner when both `Bootstrap` settings are present, creates the Employee when both `DemoCafe` employee settings are present, and links the Employee account to the first fictional employee. Without those settings, application startup still works, but those demo accounts are not created.
+The development seed creates the Owner when both `Bootstrap` settings are present, creates the Employee when both `DemoCafe` employee settings are present, and links the Employee account to the first fictional employee. Without those settings, application startup still works and the fictional employee data is seeded without login accounts. You can add the User Secrets later and restart; the Employee login will then be created and linked to `CAF-001`.
 
 For PostgreSQL, set a real connection string through User Secrets or an environment variable; never commit it:
 

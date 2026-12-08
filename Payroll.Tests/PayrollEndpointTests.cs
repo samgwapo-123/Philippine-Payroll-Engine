@@ -65,6 +65,12 @@ public sealed class PayrollEndpointTests
         Assert.Contains(PayrollState.Released, states);
         Assert.Contains(PayrollState.Voided, states);
         Assert.Empty(await db.PayrollEntries.ToListAsync());
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoCafeSeeder.SeedAsync(db, users, "late-employee@example.test", factory.SeedPassword);
+        var linkedEmployee = await db.Employees.SingleAsync(x => x.EmployeeNumber == "CAF-001");
+        Assert.NotNull(linkedEmployee.ApplicationUserId);
+        Assert.NotNull(await users.FindByIdAsync(linkedEmployee.ApplicationUserId!));
     }
 
     [Fact]

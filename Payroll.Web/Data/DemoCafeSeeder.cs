@@ -18,8 +18,6 @@ public static class DemoCafeSeeder
     public static async Task SeedAsync(ApplicationDbContext db, UserManager<ApplicationUser> users,
         string? employeeEmail, string? employeePassword, CancellationToken cancellationToken = default)
     {
-        if (await db.Employees.AnyAsync(x => x.EmployeeNumber.StartsWith("CAF-"), cancellationToken)) return;
-
         ApplicationUser? employeeUser = null;
         if (!string.IsNullOrWhiteSpace(employeeEmail) && !string.IsNullOrWhiteSpace(employeePassword))
         {
@@ -31,6 +29,17 @@ public static class DemoCafeSeeder
                 if (!created.Succeeded) throw new InvalidOperationException("Configured demo employee account could not be created.");
             }
             if (!await users.IsInRoleAsync(employeeUser, "Employee")) await users.AddToRoleAsync(employeeUser, "Employee");
+        }
+
+        var existingEmployees = await db.Employees.Where(x => x.EmployeeNumber.StartsWith("CAF-")).OrderBy(x => x.EmployeeNumber).ToListAsync(cancellationToken);
+        if (existingEmployees.Count > 0)
+        {
+            if (employeeUser is not null && existingEmployees[0].ApplicationUserId is null)
+            {
+                existingEmployees[0].ApplicationUserId = employeeUser.Id;
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            return;
         }
 
         var employees = Staff.Select((person, index) => new Employee
