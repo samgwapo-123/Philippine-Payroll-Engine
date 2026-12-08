@@ -9,11 +9,16 @@ using Payroll.Web.Models;
 using Payroll.Web.Services;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
+using Xunit.Abstractions;
 
 namespace Payroll.Tests;
 
 public sealed class PayrollIntegrationTests
 {
+    private readonly ITestOutputHelper testOutput;
+
+    public PayrollIntegrationTests(ITestOutputHelper testOutput) => this.testOutput = testOutput;
+
     [Fact]
     public async Task ConfiguredSupabaseHasRlsOnEveryApplicationTableAndBothRoles()
     {
@@ -59,6 +64,19 @@ public sealed class PayrollIntegrationTests
                 WHERE "NormalizedName" IN ('OWNER', 'EMPLOYEE');
                 """;
             Assert.Equal(2L, (long)(await command.ExecuteScalarAsync())!);
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT
+                    EXISTS (SELECT 1 FROM "AspNetUsers" u JOIN "AspNetUserRoles" ur ON ur."UserId" = u."Id" JOIN "AspNetRoles" r ON r."Id" = ur."RoleId" WHERE r."NormalizedName" = 'OWNER'),
+                    EXISTS (SELECT 1 FROM "AspNetUsers" u JOIN "AspNetUserRoles" ur ON ur."UserId" = u."Id" JOIN "AspNetRoles" r ON r."Id" = ur."RoleId" WHERE r."NormalizedName" = 'EMPLOYEE');
+                """;
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            testOutput.WriteLine($"Supabase Owner account configured: {reader.GetBoolean(0)}");
+            testOutput.WriteLine($"Supabase Employee account configured: {reader.GetBoolean(1)}");
         }
     }
 
