@@ -34,12 +34,15 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration["PAYROLL_DATABASE"];
-if (string.IsNullOrWhiteSpace(connectionString))
+var useIsolatedTestDatabase = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Testing:UseSqlite");
+if (string.IsNullOrWhiteSpace(connectionString) && !useIsolatedTestDatabase)
     throw new InvalidOperationException("Set PAYROLL_DATABASE to the PostgreSQL session pooler connection string.");
-var postgresConnectionString = PayrollDatabaseConnection.RequireSsl(connectionString);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseNpgsql(postgresConnectionString);
+    if (useIsolatedTestDatabase)
+        options.UseSqlite($"Data Source={Path.Combine(builder.Environment.ContentRootPath, ".test-payroll.db")}");
+    else
+        options.UseNpgsql(PayrollDatabaseConnection.RequireSsl(connectionString!));
 });
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -102,7 +105,10 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
+    if (useIsolatedTestDatabase)
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
     await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var role in new[] { "Owner", "Employee" })

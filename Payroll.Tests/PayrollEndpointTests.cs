@@ -154,10 +154,11 @@ public sealed class PayrollEndpointTests
         {
             Directory.CreateDirectory(contentRoot);
             builder.UseEnvironment("Development");
+            builder.UseSetting("Testing:UseSqlite", "true");
             builder.UseContentRoot(contentRoot);
             builder.ConfigureAppConfiguration((_, configuration) =>
             {
-                var values = new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() };
+                var values = new Dictionary<string, string?> { ["Testing:UseSqlite"] = "true", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() };
                 if (seedAccounts)
                 {
                     values["Bootstrap:OwnerEmail"] = "owner-seed@example.test";
