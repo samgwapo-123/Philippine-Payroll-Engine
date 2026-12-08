@@ -66,7 +66,12 @@ For a Development demonstration only, setting `Payroll__AllowUnverifiedPhilHealt
    dotnet user-secrets set "DemoCafe:EmployeePassword" "<choose-a-local-password>" --project Payroll.Web
    ```
 
-4. Start the app. It applies the EF migrations through the session pooler and creates the Owner and Employee roles. The fictional seed is on by default in Development and off in Production unless `DemoCafe__Enabled=true` is explicitly set. Supply Employee email and password settings if the demo Employee account should be created and linked to `CAF-001`. In Production, provide Owner bootstrap credentials as deployment secrets; Employee accounts can also be registered and linked through the Owner employee screen.
+4. Enable the fictional seed for local development and start the app. It applies EF migrations through the session pooler and creates the Owner and Employee roles. The seed defaults off unless `DemoCafe:Enabled` is true. Supply Employee email and password settings if the demo Employee account should be created and linked to `CAF-001`.
+
+   ```powershell
+   dotnet user-secrets set "DemoCafe:Enabled" "true" --project Payroll.Web
+   dotnet watch --project Payroll.Web
+   ```
 
 Production reads the same Npgsql key-value string from the environment variable **`PAYROLL_DATABASE`**. Set it in the hosting provider's secret settings, not in a committed file. Format: `Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require`. `SSL Mode=Require` is enforced by the application even if omitted.
 
@@ -91,11 +96,33 @@ Install the .NET 10 SDK, then from the repository root:
 dotnet watch --project Payroll.Web
 ```
 
-Complete the Supabase connection and local login secret steps above, then run:
+Complete the Supabase connection, demo toggle, and local login secret steps above. The app starts with the fictional seed only when `DemoCafe:Enabled` is true.
 
-```powershell
-dotnet watch --project Payroll.Web
-```
+## Free deployment: Azure App Service
+
+The prepared deployment uses Azure App Service for Linux, Code deployment, .NET 10, and the Free F1 plan. Linux Free App Service supports WebSockets with a limit of five concurrent connections. F1 currently provides 60 CPU minutes per day and 1 GB of storage; Azure describes Free as intended for trials, learning, and development, with no SLA. See Microsoft's [Linux WebSocket FAQ](https://learn.microsoft.com/en-us/troubleshoot/azure/app-service/faqs-app-service-linux) and [Linux F1 pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/).
+
+1. Sign in to the [Azure portal](https://portal.azure.com/). Create a Linux Web App with **Publish: Code**, **Runtime stack: .NET 10**, and **Pricing plan: Free F1**. Choose a region near your Supabase database (Seoul) when available.
+2. In **Configuration → Application settings**, add:
+
+   | Name | Value |
+   | --- | --- |
+   | `ASPNETCORE_ENVIRONMENT` | `Production` |
+   | `PAYROLL_DATABASE` | Secret Npgsql key-value connection string from Supabase's session pooler; `SSL Mode=Require` |
+   | `DemoCafe__Enabled` | `true` to seed 15 fictional employees, masked fake IDs, draft attendance, and five periods in different states |
+   | `Bootstrap__OwnerEmail` | Owner login email |
+   | `Bootstrap__OwnerPassword` | Strong Owner login password |
+   | `DemoCafe__EmployeeEmail` | Optional demo Employee email, linked to `CAF-001` |
+   | `DemoCafe__EmployeePassword` | Optional demo Employee password |
+
+   Add the database and passwords through Azure's secret app-setting UI. Do not put them in GitHub variables, workflow YAML, or appsettings files. `DemoCafe__Enabled` is the explicit production opt-in; it is false by default. Do not enable the unverified PhilHealth 2026 carry-forward for a public app.
+
+3. In the App Service **Get publish profile** action, download the publish profile. In the GitHub repository's **Settings → Secrets and variables → Actions**, add secret `AZURE_WEBAPP_PUBLISH_PROFILE` with its contents and repository variable `AZURE_WEBAPP_NAME` with the exact Web App name. Keep the profile secret private. Microsoft documents this [GitHub Actions publish-profile flow](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).
+4. Open **Actions → Deploy Azure App Service → Run workflow** on `master`. The workflow restores, builds, tests, publishes `Payroll.Web`, and deploys the published code package. It is manual-only and will not deploy on every push.
+5. Wait for deployment and visit `https://<app-name>.azurewebsites.net/healthz`. Startup applies EF migrations through Supabase's session pooler before the health endpoint becomes available. Sign in with the configured Owner; if the optional Employee settings were entered, test that Employee account too.
+6. Free App Service can sleep or throttle after its CPU allowance; the first request may be slow. WebSockets are limited to five concurrent connections on Linux F1. Keep the Supabase connection and all account credentials in Azure app settings.
+
+I will need you to sign in to Azure when it is time to create the Web App and obtain its publish profile. The repository workflow and exact settings are prepared first; deployment will not run until the host and GitHub secret are configured and you trigger the manual workflow.
 
 ## Tests
 
