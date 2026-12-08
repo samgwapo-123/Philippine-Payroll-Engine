@@ -18,7 +18,7 @@ The demo café needs a repeatable way to enter manual attendance, calculate semi
 - Immutable approval snapshots retain attendance basis, formulas, rule versions, rule source URLs, effective dates, applicability, verifier status, and approval identity/time.
 - Employee payslip screen and PDF, including formulas, rule versions, source trace, and separate employee/employer component shares.
 - Owner contribution summary with employee contributions, employer contributions, BIR withholding, and net pay shown in separate columns.
-- Fictional café development seed: 15 employees, fake masked IDs, attendance for a draft cutoff, and periods in several workflow states. It does not precompute sample peso payroll records.
+- Fictional café demo seed: an explicit `DemoCafe:Enabled` setting creates 15 employees, fake masked IDs, attendance for a draft cutoff, and periods in several workflow states. It does not precompute sample peso payroll records. The setting defaults off outside Development.
 - PostgreSQL through Supabase's session pooler, with EF migrations applied at application startup.
 
 ## Architecture
@@ -66,7 +66,7 @@ For a Development demonstration only, setting `Payroll__AllowUnverifiedPhilHealt
    dotnet user-secrets set "DemoCafe:EmployeePassword" "<choose-a-local-password>" --project Payroll.Web
    ```
 
-4. Start the app. It applies the EF migrations through the session pooler, creates the Owner and Employee roles, and seeds demo data only in Development. In Production, provide Owner bootstrap credentials as deployment secrets; register and link Employee accounts through the Owner employee screen.
+4. Start the app. It applies the EF migrations through the session pooler and creates the Owner and Employee roles. The fictional seed is on by default in Development and off in Production unless `DemoCafe__Enabled=true` is explicitly set. Supply Employee email and password settings if the demo Employee account should be created and linked to `CAF-001`. In Production, provide Owner bootstrap credentials as deployment secrets; Employee accounts can also be registered and linked through the Owner employee screen.
 
 Production reads the same Npgsql key-value string from the environment variable **`PAYROLL_DATABASE`**. Set it in the hosting provider's secret settings, not in a committed file. Format: `Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require`. `SSL Mode=Require` is enforced by the application even if omitted.
 

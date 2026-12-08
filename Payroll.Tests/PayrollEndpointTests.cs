@@ -49,7 +49,7 @@ public sealed class PayrollEndpointTests
     }
 
     [Fact]
-    public async Task DevelopmentDemoSeedHasFictionalEmployeesMaskedIdsAndDistinctPeriodStates()
+    public async Task ExplicitDemoSettingSeedsFictionalEmployeesMaskedIdsAndDistinctPeriodStatesOutsideDevelopment()
     {
         using var factory = new PayrollWebFactory(seedDemoCafe: true);
         _ = factory.Services;
@@ -75,7 +75,7 @@ public sealed class PayrollEndpointTests
     }
 
     [Fact]
-    public async Task DevelopmentOwnerAndEmployeeAccountsCanSignInWithTheirAssignedRoles()
+    public async Task SeededOwnerAndEmployeeAccountsCanSignInWithTheirAssignedRoles()
     {
         using var factory = new PayrollWebFactory(seedDemoCafe: true, seedAccounts: true);
         _ = factory.Services;
@@ -154,7 +154,7 @@ public sealed class PayrollEndpointTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             Directory.CreateDirectory(contentRoot);
-            builder.UseEnvironment("Development");
+            builder.UseEnvironment("Testing");
             builder.UseSetting("Testing:UseSqlite", "true");
             builder.UseContentRoot(contentRoot);
             builder.ConfigureAppConfiguration((_, configuration) =>

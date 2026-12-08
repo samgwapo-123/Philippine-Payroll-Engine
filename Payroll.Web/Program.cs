@@ -37,7 +37,7 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration["PAYROLL_DATABASE"];
-var useIsolatedTestDatabase = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Testing:UseSqlite");
+var useIsolatedTestDatabase = builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue<bool>("Testing:UseSqlite");
 if (string.IsNullOrWhiteSpace(connectionString) && !useIsolatedTestDatabase)
     throw new InvalidOperationException("Set PAYROLL_DATABASE to the PostgreSQL session pooler connection string.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -143,7 +143,7 @@ try
             }
             if (!await users.IsInRoleAsync(owner, "Owner")) await users.AddToRoleAsync(owner, "Owner");
         }
-        if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
+        if (builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
         {
             databaseInitializationStage = "seed demo employees";
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
