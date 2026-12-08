@@ -152,11 +152,18 @@ catch (Exception exception)
     var sqlState = rootException is Npgsql.PostgresException postgresException
         ? postgresException.SqlState
         : "unavailable";
+    var failureFrames = string.Join(" > ", new System.Diagnostics.StackTrace(exception, false)
+        .GetFrames()?
+        .Select(frame => frame.GetMethod())
+        .Where(method => method is not null)
+        .Take(5)
+        .Select(method => $"{method!.DeclaringType?.Name}.{method.Name}") ?? []);
     app.Logger.LogError(
-        "Database initialization failed at {Stage}. RootType={RootType}; SqlState={SqlState}; connection details are redacted.",
+        "Database initialization failed at {Stage}. RootType={RootType}; SqlState={SqlState}; Frames={Frames}; connection details are redacted.",
         databaseInitializationStage,
         rootException.GetType().Name,
-        sqlState);
+        sqlState,
+        failureFrames);
     throw new InvalidOperationException("Database initialization failed. The configured connection details are redacted.");
 }
 
