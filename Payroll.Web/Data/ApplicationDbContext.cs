@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Web.Models;
@@ -17,6 +18,20 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<IdentityUserLogin<string>>(entity =>
+        {
+            entity.Property(value => value.LoginProvider).HasAnnotation("MaxLength", null).HasColumnType("text");
+            entity.Property(value => value.ProviderKey).HasAnnotation("MaxLength", null).HasColumnType("text");
+        });
+        builder.Entity<IdentityUserToken<string>>(entity =>
+        {
+            entity.Property(value => value.LoginProvider).HasAnnotation("MaxLength", null).HasColumnType("text");
+            entity.Property(value => value.Name).HasAnnotation("MaxLength", null).HasColumnType("text");
+        });
+        builder.Entity<ApplicationUser>()
+            .Property(value => value.PhoneNumber)
+            .HasAnnotation("MaxLength", null)
+            .HasColumnType("text");
         builder.Entity<Employee>().HasIndex(x => x.EmployeeNumber).IsUnique();
         builder.Entity<Employee>().HasOne(x => x.ApplicationUser).WithOne().HasForeignKey<Employee>(x => x.ApplicationUserId).OnDelete(DeleteBehavior.SetNull);
         builder.Entity<Employee>().Property(x => x.MonthlySalary).HasPrecision(18, 2);

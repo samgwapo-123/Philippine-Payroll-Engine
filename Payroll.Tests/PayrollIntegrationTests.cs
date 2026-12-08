@@ -15,6 +15,54 @@ namespace Payroll.Tests;
 public sealed class PayrollIntegrationTests
 {
     [Fact]
+    public async Task ConfiguredSupabaseHasRlsOnEveryApplicationTableAndBothRoles()
+    {
+        if (!string.Equals(Environment.GetEnvironmentVariable("PAYROLL_VERIFY_SUPABASE"), "true", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var configuredConnection = Environment.GetEnvironmentVariable("PAYROLL_DATABASE");
+        Assert.False(string.IsNullOrWhiteSpace(configuredConnection));
+
+        var connectionOptions = new Npgsql.NpgsqlConnectionStringBuilder(configuredConnection!)
+        {
+            SslMode = Npgsql.SslMode.Require,
+            IncludeErrorDetail = false,
+            LogParameters = false
+        };
+        await using var connection = new Npgsql.NpgsqlConnection(connectionOptions.ConnectionString);
+        await connection.OpenAsync();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT count(*) FILTER (WHERE rowsecurity), count(*) FILTER (WHERE NOT rowsecurity)
+                FROM pg_tables
+                WHERE schemaname = 'public'
+                  AND tablename IN (
+                    'AspNetRoles', 'AspNetRoleClaims', 'AspNetUsers', 'AspNetUserClaims',
+                    'AspNetUserLogins', 'AspNetUserRoles', 'AspNetUserTokens',
+                    'Employees', 'PayPeriods', 'AttendanceRecords', 'PayrollEntries',
+                    'StatutoryRules', 'AuditLogs', 'PayrollApprovals'
+                  );
+                """;
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(14L, reader.GetInt64(0));
+            Assert.Equal(0L, reader.GetInt64(1));
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT count(*)
+                FROM "AspNetRoles"
+                WHERE "NormalizedName" IN ('OWNER', 'EMPLOYEE');
+                """;
+            Assert.Equal(2L, (long)(await command.ExecuteScalarAsync())!);
+        }
+    }
+
+    [Fact]
     public void PostgreSqlMigrationSnapshotMatchesTheCurrentModel()
     {
         using var db = new ApplicationDbContextFactory().CreateDbContext([]);

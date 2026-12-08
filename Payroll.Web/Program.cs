@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Payroll.Web.Components;
 using Payroll.Web.Components.Account;
 using Payroll.Web.Data;
@@ -51,7 +52,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
-        options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+        options.Stores.SchemaVersion = IdentitySchemaVersions.Version2;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -115,7 +116,9 @@ try
         else
         {
             var hasPendingModelChanges = db.Database.HasPendingModelChanges();
-            app.Logger.LogInformation("Database model snapshot check: PendingChanges={PendingChanges}.", hasPendingModelChanges);
+            app.Logger.LogInformation(
+                "Database model snapshot check: PendingChanges={PendingChanges}.",
+                hasPendingModelChanges);
             databaseInitializationStage = "apply migrations";
             await db.Database.MigrateAsync();
         }
