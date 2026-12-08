@@ -98,32 +98,30 @@ dotnet watch --project Payroll.Web
 
 Complete the Supabase connection, demo toggle, and local login secret steps above. The app starts with the fictional seed only when `DemoCafe:Enabled` is true.
 
-## Free deployment: Azure App Service
+## Free demo deployment: MonsterASP.NET
 
-The prepared deployment uses Azure App Service for Linux, Code deployment, .NET 10, and the Free F1 plan. Linux Free App Service supports WebSockets with a limit of five concurrent connections. F1 currently provides 60 CPU minutes per day and 1 GB of storage; Azure describes Free as intended for trials, learning, and development, with no SLA. See Microsoft's [Linux WebSocket FAQ](https://learn.microsoft.com/en-us/troubleshoot/azure/app-service/faqs-app-service-linux) and [Linux F1 pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/).
+MonsterASP.NET Free supports modern .NET, Blazor Server/WebSockets, and per-site environment variables. Its current Free limits are 256 MB RAM, 5 GB website storage, an EU-only datacenter, no AlwaysRunning option, no daily backup, and automatic archival after six months of inactivity. The provider says Free is for hobby, development, and testing; its Terms exclude production processing of personal data and commercial use. Use this deployment only as a fictional learning/demo site. Never enter real employee, identity, payroll, or account data. See the provider's [Free/Premium comparison](https://help.monsterasp.net/getting-started/first-steps/free-vs-premium), [WebSockets and SignalR guide](https://help.monsterasp.net/websites/configuration/websockets-signalr), and [Terms of Service](https://www.monsterasp.net/Terms/).
 
-1. Sign in to the [Azure portal](https://portal.azure.com/). Create a Linux Web App with **Publish: Code**, **Runtime stack: .NET 10**, and **Pricing plan: Free F1**. Choose a region near your Supabase database (Seoul) when available.
-2. In **Configuration → Application settings**, add:
+1. Create and activate a free account at [MonsterASP.NET](https://www.monsterasp.net/), then create a **Free** website. Choose **My own application**, a free `runasp.net` or `tryasp.net` subdomain, and note that Free sites run in Europe. The plan is for a small demo; Supabase is in Asia, so expect cross-region database latency.
+2. In the site's **Scripting** settings choose the modern ASP.NET Core runtime (.NET 10) and **32-bit/x86** to match the self-contained publish and QuestPDF runtime. Enable HTTPS after upload; Blazor Server needs HTTPS for browser WebSockets (`wss://`).
+3. In **Scripting → Environment variables**, add the app settings below and restart the application after saving. `PAYROLL_DATABASE` is the Npgsql key-value format shown in the Supabase section, with `SSL Mode=Require`. The app stores Identity Data Protection keys in the provider's private `../private/keys` directory so sign-in cookies survive restarts.
 
    | Name | Value |
    | --- | --- |
    | `ASPNETCORE_ENVIRONMENT` | `Production` |
-   | `PAYROLL_DATABASE` | Secret Npgsql key-value connection string from Supabase's session pooler; `SSL Mode=Require` |
+   | `PAYROLL_DATABASE` | Secret Supabase session-pooler Npgsql string; `Host=...;Port=5432;Database=postgres;Username=...;Password=...;SSL Mode=Require` |
    | `DemoCafe__Enabled` | `true` to seed 15 fictional employees, masked fake IDs, draft attendance, and five periods in different states |
-   | `DataProtection__KeysPath` | `/home/data-protection-keys` to keep Identity cookie keys across app restarts |
-   | `Bootstrap__OwnerEmail` | Owner login email |
-   | `Bootstrap__OwnerPassword` | Strong Owner login password |
-   | `DemoCafe__EmployeeEmail` | Optional demo Employee email, linked to `CAF-001` |
-   | `DemoCafe__EmployeePassword` | Optional demo Employee password |
+   | `DataProtection__KeysPath` | `../private/keys` |
+   | `Bootstrap__OwnerEmail` | Fictional Owner login email |
+   | `Bootstrap__OwnerPassword` | Strong demo Owner password |
+   | `DemoCafe__EmployeeEmail` | Fictional demo Employee email, linked to `CAF-001` |
+   | `DemoCafe__EmployeePassword` | Strong demo Employee password |
 
-   Add the database and passwords through Azure's secret app-setting UI. Do not put them in GitHub variables, workflow YAML, or appsettings files. `DemoCafe__Enabled` is the explicit production opt-in; it is false by default. Linux App Service keeps `/home` content persistent across restarts when App Service storage is enabled. Do not enable the unverified PhilHealth 2026 carry-forward for a public app.
+   Set all credentials in the provider's environment-variable screen, not in files, chat, or Git. Do not enable the unverified PhilHealth 2026 carry-forward for real payroll.
+4. In the site's **Deploy** page, enable **WebDeploy** and obtain the Server, Site, Login, and Password values. In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `WEBSITE_NAME`, `SERVER_COMPUTER_NAME`, `SERVER_USERNAME`, and `SERVER_PASSWORD` from that card. Keep all four secret values private. The workflow publishes a self-contained `win-x86` site from a Windows runner.
+5. Open **Actions → Deploy MonsterASP.NET demo → Run workflow** on `master`. The manual-only workflow restores, builds, tests, publishes, and deploys. Once HTTPS is enabled, verify `https://<your-site>.runasp.net/healthz`, then sign in with the configured fictional Owner and Employee accounts. Startup applies EF migrations through the Supabase session pooler.
 
-3. In the App Service **Get publish profile** action, download the publish profile. In the GitHub repository's **Settings → Secrets and variables → Actions**, add secret `AZURE_WEBAPP_PUBLISH_PROFILE` with its contents and repository variable `AZURE_WEBAPP_NAME` with the exact Web App name. Keep the profile secret private. Microsoft documents this [GitHub Actions publish-profile flow](https://learn.microsoft.com/en-us/azure/app-service/deploy-github-actions).
-4. Open **Actions → Deploy Azure App Service → Run workflow** on `master`. The workflow restores, builds, tests, publishes `Payroll.Web`, and deploys the published code package. It is manual-only and will not deploy on every push.
-5. Wait for deployment and visit `https://<app-name>.azurewebsites.net/healthz`. Startup applies EF migrations through Supabase's session pooler before the health endpoint becomes available. Sign in with the configured Owner; if the optional Employee settings were entered, test that Employee account too.
-6. Free App Service can sleep or throttle after its CPU allowance; the first request may be slow. WebSockets are limited to five concurrent connections on Linux F1. Keep the Supabase connection and all account credentials in Azure app settings.
-
-I will need you to sign in to Azure when it is time to create the Web App and obtain its publish profile. The repository workflow and exact settings are prepared first; deployment will not run until the host and GitHub secret are configured and you trigger the manual workflow.
+This free deployment is for a fake-data demonstration only, not a live payroll service. MonsterASP.NET can stop an idle site and its Free plan is limited to 256 MB RAM; memory pressure can recycle the app and disconnect active Blazor sessions. The provider enables HTTPS on Free sites by support request after upload. Its shared-hosting website egress address is shared and may change if the site moves; if Supabase network restrictions are enabled, allow the current host egress IP and recheck it after a move. See the provider's [environment-variable guide](https://help.monsterasp.net/websites/configuration/environment-variables), [publish guide](https://help.monsterasp.net/getting-started/first-steps/publish-first-application), [GitHub Actions Web Deploy guide](https://help.monsterasp.net/websites/git-deploy/github-actions), [Data Protection keys guide](https://help.monsterasp.net/websites/configuration/data-protection-keys), and [outbound IP guide](https://help.monsterasp.net/websites/configuration/outbound-ip-address).
 
 ## Tests
 
@@ -136,4 +134,4 @@ Tests cover deterministic domain behavior, rule verification gates and demo opt-
 ## Screenshots and live demo
 
 - Screenshots: **pending** (`docs/screenshots/`)
-- Live demo: **pending deployment**
+- Live demo: **pending MonsterASP.NET account and deployment**

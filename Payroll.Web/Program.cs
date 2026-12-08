@@ -17,7 +17,9 @@ if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var servicePort
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 {
-    var keyDirectory = dataProtectionKeysPath ?? Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection");
+    var keyDirectory = dataProtectionKeysPath is null
+        ? Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection")
+        : Path.GetFullPath(dataProtectionKeysPath, builder.Environment.ContentRootPath);
     Directory.CreateDirectory(keyDirectory);
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyDirectory)).SetApplicationName("PhilippinePayrollEngine");
 }
