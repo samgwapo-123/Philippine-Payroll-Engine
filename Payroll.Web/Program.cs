@@ -12,13 +12,14 @@ using Payroll.Web.Services;
 using QuestPDF.Fluent;
 
 var builder = WebApplication.CreateBuilder(args);
+var isRender = string.Equals(Environment.GetEnvironmentVariable("RENDER"), "true", StringComparison.OrdinalIgnoreCase);
 var renderPort = Environment.GetEnvironmentVariable("PORT");
 var servicePort = int.TryParse(renderPort, out var configuredPort)
     && configuredPort is > 0 and < 65536
         ? configuredPort
         : 10000;
 builder.WebHost.UseUrls($"http://0.0.0.0:{servicePort}");
-if (string.Equals(Environment.GetEnvironmentVariable("RENDER"), "true", StringComparison.OrdinalIgnoreCase))
+if (isRender)
 {
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
@@ -108,7 +109,8 @@ else
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+if (!isRender)
+    app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
