@@ -122,7 +122,11 @@ app.MapRazorComponents<App>()
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
-app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapGet("/healthz", (ILogger<Program> logger) =>
+{
+    logger.LogInformation("Health check request received for /healthz; returning HTTP 200.");
+    return Results.Ok(new { status = "ok" });
+}).AllowAnonymous();
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbContext db, System.Security.Claims.ClaimsPrincipal principal) =>
