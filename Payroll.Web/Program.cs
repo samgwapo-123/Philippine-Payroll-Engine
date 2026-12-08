@@ -114,6 +114,8 @@ try
             await db.Database.EnsureCreatedAsync();
         else
         {
+            var hasPendingModelChanges = db.Database.HasPendingModelChanges();
+            app.Logger.LogInformation("Database model snapshot check: PendingChanges={PendingChanges}.", hasPendingModelChanges);
             databaseInitializationStage = "apply migrations";
             await db.Database.MigrateAsync();
         }

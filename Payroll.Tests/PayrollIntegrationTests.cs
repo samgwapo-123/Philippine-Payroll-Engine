@@ -1,5 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Payroll.Domain;
 using Payroll.Web.Data;
 using Payroll.Web.Models;
@@ -11,6 +14,28 @@ namespace Payroll.Tests;
 
 public sealed class PayrollIntegrationTests
 {
+    [Fact]
+    public void PostgreSqlMigrationSnapshotMatchesTheCurrentModel()
+    {
+        using var db = new ApplicationDbContextFactory().CreateDbContext([]);
+        var migrations = db.GetService<IMigrationsAssembly>();
+        var differ = db.GetService<IMigrationsModelDiffer>();
+        var initializer = db.GetService<IModelRuntimeInitializer>();
+        var snapshotModel = initializer.Initialize(migrations.ModelSnapshot!.Model, designTime: true);
+        var currentModel = initializer.Initialize(db.GetService<IDesignTimeModel>().Model, designTime: true);
+        var latestMigration = migrations.CreateMigration(migrations.Migrations.Last().Value, db.Database.ProviderName!);
+        var latestTargetModel = initializer.Initialize(latestMigration.TargetModel, designTime: true);
+        var differences = differ.GetDifferences(
+            snapshotModel.GetRelationalModel(),
+            currentModel.GetRelationalModel());
+        var migrationDifferences = differ.GetDifferences(
+            latestTargetModel.GetRelationalModel(),
+            currentModel.GetRelationalModel());
+        Assert.Empty(differences.Select(operation => operation.GetType().Name));
+        Assert.Empty(migrationDifferences.Select(operation => operation.GetType().Name));
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [Fact]
     public async Task ApprovedContributionReportSeparatesEmployeeShareTaxAndEmployerCost()
     {
