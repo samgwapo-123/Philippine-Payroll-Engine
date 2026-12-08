@@ -1,0 +1,16 @@
+.git
+.github
+.vs
+.vscode
+.idea
+**/bin
+**/obj
+**/.verification*
+**/.local-data-protection
+**/*.db
+**/*.sqlite*
+**/appsettings.*.json
+!**/appsettings.json
+.env
+.env.*
+!.env.example

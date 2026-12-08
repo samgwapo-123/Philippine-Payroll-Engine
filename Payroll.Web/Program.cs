@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Payroll.Web.Components;
@@ -11,11 +12,32 @@ using Payroll.Web.Services;
 using QuestPDF.Fluent;
 
 var builder = WebApplication.CreateBuilder(args);
-if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var servicePort) && servicePort is > 0 and < 65536)
-    builder.WebHost.UseUrls($"http://0.0.0.0:{servicePort}");
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+var servicePort = int.TryParse(renderPort, out var configuredPort)
+    && configuredPort is > 0 and < 65536
+        ? configuredPort
+        : 10000;
+builder.WebHost.UseUrls($"http://0.0.0.0:{servicePort}");
+if (string.Equals(Environment.GetEnvironmentVariable("RENDER"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.ForwardLimit = 1;
+    });
+}
 
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
-if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+var persistDataProtectionKeysToDatabase = builder.Configuration.GetValue<bool>("DataProtection:UseDatabase");
+if (persistDataProtectionKeysToDatabase)
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToDbContext<ApplicationDbContext>()
+        .SetApplicationName("PhilippinePayrollEngine");
+}
+else if (builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 {
     var keyDirectory = dataProtectionKeysPath is null
         ? Path.Combine(builder.Environment.ContentRootPath, ".local-data-protection")
@@ -68,6 +90,7 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();

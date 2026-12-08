@@ -77,7 +77,7 @@ Production reads the same Npgsql key-value string from the environment variable 
 
 ### Row level security
 
-The `20261208180000_EnableRowLevelSecurity` EF migration enables PostgreSQL RLS on all 14 application tables: all seven ASP.NET Core Identity tables and `Employees`, `PayPeriods`, `AttendanceRecords`, `PayrollEntries`, `StatutoryRules`, `AuditLogs`, and `PayrollApprovals`. It runs with the rest of the migrations at startup. Check status in the Supabase SQL Editor with:
+The `20261208180000_EnableRowLevelSecurity` EF migration enables PostgreSQL RLS on all seven ASP.NET Core Identity tables and the seven payroll tables (`Employees`, `PayPeriods`, `AttendanceRecords`, `PayrollEntries`, `StatutoryRules`, `AuditLogs`, and `PayrollApprovals`). The Render deployment adds `DataProtectionKeys` in its own migration with RLS enabled as well. These migrations run at startup. Check status in the Supabase SQL Editor with:
 
 ```sql
 select tablename, rowsecurity
@@ -98,30 +98,45 @@ dotnet watch --project Payroll.Web
 
 Complete the Supabase connection, demo toggle, and local login secret steps above. The app starts with the fictional seed only when `DemoCafe:Enabled` is true.
 
-## Free demo deployment: MonsterASP.NET
+## Deploy a demo on Render
 
-MonsterASP.NET Free supports modern .NET, Blazor Server/WebSockets, and per-site environment variables. Its current Free limits are 256 MB RAM, 5 GB website storage, an EU-only datacenter, no AlwaysRunning option, no daily backup, and automatic archival after six months of inactivity. The provider says Free is for hobby, development, and testing; its Terms exclude production processing of personal data and commercial use. Use this deployment only as a fictional learning/demo site. Never enter real employee, identity, payroll, or account data. See the provider's [Free/Premium comparison](https://help.monsterasp.net/getting-started/first-steps/free-vs-premium), [WebSockets and SignalR guide](https://help.monsterasp.net/websites/configuration/websockets-signalr), and [Terms of Service](https://www.monsterasp.net/Terms/).
+The app is configured for Render's Docker-based web service. Render builds the checked-in `Dockerfile` from the connected GitHub repository. The container runs ASP.NET Core 10, listens on `0.0.0.0:$PORT` (Render's default is `10000`), forwards Render's HTTPS scheme to ASP.NET Core, and exposes `/healthz` as its health check. Render supports inbound WebSockets, including Blazor Server's SignalR circuit. A free service sleeps after 15 minutes without inbound traffic and takes about a minute to wake; active WebSocket traffic counts as inbound traffic. Its filesystem is ephemeral and Render can restart it at any time. [Render Web Services](https://render.com/docs/web-services), [WebSockets](https://render.com/docs/websocket), [Free instance limits](https://render.com/docs/free), [ASP.NET Core forwarded headers](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/8/forwarded-headers-unknown-proxies).
 
-1. Create and activate a free account at [MonsterASP.NET](https://www.monsterasp.net/), then create a **Free** website. Choose **My own application**, a free `runasp.net` or `tryasp.net` subdomain, and note that Free sites run in Europe. The plan is for a small demo; Supabase is in Asia, so expect cross-region database latency.
-2. In the site's **Scripting** settings choose the modern ASP.NET Core runtime (.NET 10) and **32-bit/x86** to match the self-contained publish and QuestPDF runtime. Enable HTTPS after upload; Blazor Server needs HTTPS for browser WebSockets (`wss://`).
-3. In **Scripting → Environment variables**, add the app settings below and restart the application after saving. `PAYROLL_DATABASE` is the Npgsql key-value format shown in the Supabase section, with `SSL Mode=Require`. The app stores Identity Data Protection keys in the provider's private `../private/keys` directory so sign-in cookies survive restarts.
+1. Sign in to [Render](https://dashboard.render.com/) and connect the GitHub account that can access this repository. Choose **New → Web Service**, select `samgwapo-123/Philippine-Payroll-Engine`, branch `master`, and runtime **Docker**. Keep the root directory blank and Dockerfile path as `./Dockerfile`.
+2. Choose a service name and region. Render's free service should be treated as a demo only. Click **Advanced** and set the health check path to `/healthz`.
+3. Add these environment variables in the Render dashboard. Enter secrets directly there; never add them to GitHub files, a Docker build argument, or the repository. `PORT` is supplied by Render (default `10000`) and does not need to be entered manually.
 
-   | Name | Value |
+   | Key | Value |
    | --- | --- |
    | `ASPNETCORE_ENVIRONMENT` | `Production` |
-   | `PAYROLL_DATABASE` | Secret Supabase session-pooler Npgsql string; `Host=...;Port=5432;Database=postgres;Username=...;Password=...;SSL Mode=Require` |
-   | `DemoCafe__Enabled` | `true` to seed 15 fictional employees, masked fake IDs, draft attendance, and five periods in different states |
-   | `DataProtection__KeysPath` | `../private/keys` |
-   | `Bootstrap__OwnerEmail` | Fictional Owner login email |
-   | `Bootstrap__OwnerPassword` | Strong demo Owner password |
-   | `DemoCafe__EmployeeEmail` | Fictional demo Employee email, linked to `CAF-001` |
-   | `DemoCafe__EmployeePassword` | Strong demo Employee password |
+   | `PAYROLL_DATABASE` | Supabase session-pooler Npgsql string: `Host=<pooler-host>;Port=5432;Database=postgres;Username=<pooler-user>;Password=<database-password>;SSL Mode=Require` |
+   | `Bootstrap__OwnerEmail` | Owner login email for this demo |
+   | `Bootstrap__OwnerPassword` | A strong, unique Owner password |
+   | `DemoCafe__Enabled` | `true` to seed the 15 fictional employees, masked fake IDs, attendance, and periods in multiple states |
+   | `DemoCafe__EmployeeEmail` | Optional demo Employee email linked to `CAF-001` |
+   | `DemoCafe__EmployeePassword` | A strong, unique demo Employee password |
+   | `DataProtection__UseDatabase` | `true` |
 
-   Set all credentials in the provider's environment-variable screen, not in files, chat, or Git. Do not enable the unverified PhilHealth 2026 carry-forward for real payroll.
-4. In the site's **Deploy** page, enable **WebDeploy** and obtain the Server, Site, Login, and Password values. In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `WEBSITE_NAME`, `SERVER_COMPUTER_NAME`, `SERVER_USERNAME`, and `SERVER_PASSWORD` from that card. Keep all four secret values private. The workflow publishes a self-contained `win-x86` site from a Windows runner.
-5. Open **Actions → Deploy MonsterASP.NET demo → Run workflow** on `master`. The manual-only workflow restores, builds, tests, publishes, and deploys. Once HTTPS is enabled, verify `https://<your-site>.runasp.net/healthz`, then sign in with the configured fictional Owner and Employee accounts. Startup applies EF migrations through the Supabase session pooler.
+`PAYROLL_DATABASE` must be the Npgsql key-value format, not the URI form. Use Supabase's session pooler host/user and require TLS with `SSL Mode=Require`. Use fictional account emails/passwords for this demo. The normal application keeps the demo flag off unless explicitly enabled.
+4. Click **Create Web Service**. Wait for the Docker build and health check to pass. Render deploys automatically when commits reach the connected branch. Startup applies EF migrations through the Supabase session pooler before the app becomes healthy.
+5. Open the Render service URL, confirm `/healthz` returns HTTP 200, sign in with the configured Owner, and test the optional Employee login. Follow the [live-site verification checklist](#live-site-verification-checklist) below.
 
-This free deployment is for a fake-data demonstration only, not a live payroll service. MonsterASP.NET can stop an idle site and its Free plan is limited to 256 MB RAM; memory pressure can recycle the app and disconnect active Blazor sessions. The provider enables HTTPS on Free sites by support request after upload. Its shared-hosting website egress address is shared and may change if the site moves; if Supabase network restrictions are enabled, allow the current host egress IP and recheck it after a move. See the provider's [environment-variable guide](https://help.monsterasp.net/websites/configuration/environment-variables), [publish guide](https://help.monsterasp.net/getting-started/first-steps/publish-first-application), [GitHub Actions Web Deploy guide](https://help.monsterasp.net/websites/git-deploy/github-actions), [Data Protection keys guide](https://help.monsterasp.net/websites/configuration/data-protection-keys), and [outbound IP guide](https://help.monsterasp.net/websites/configuration/outbound-ip-address).
+### Data Protection keys on Render Free
+
+Render Free has no persistent disk: files in the container are lost on deploy, restart, or spin-down. This app therefore stores ASP.NET Core Data Protection keys in a `DataProtectionKeys` table in Supabase when `DataProtection__UseDatabase=true`. A migration creates the table and enables RLS, and one stable Data Protection application name is used across deployments. Keep the database credential secret because it can access this key ring. If the key table is intentionally cleared or the application name changes, existing sign-in cookies become invalid and users must sign in again. Live Blazor circuits are in memory and cannot survive a service restart; after a wake or deploy, users may need to reload the page, but the persistent key ring keeps their login cookie usable. Paid Render web services can instead use a persistent disk, but this demo does not need one. [Render Free limits](https://render.com/docs/free), [Persistent disks](https://render.com/docs/disks), [Microsoft Data Protection EF storage](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview).
+
+Free Render services are for hobby/testing use, not production payroll. They may sleep, restart, or be suspended if a free service initiates unusually high external traffic; this app connects to Supabase outside Render. Do not enter real employee identity or payroll data. Real workloads need paid hosting with persistent storage, backups, and an availability plan. [Render free-service limits](https://render.com/docs/free).
+
+## Live-site verification checklist
+
+- [ ] Render deploy is live and `/healthz` returns HTTP 200 after a fresh deploy and wake from idle.
+- [ ] Review Render logs for startup/database/migration errors without copying secrets into a ticket or log.
+- [ ] Open the home page and directly refresh `/employees`, `/periods`, `/rules`, `/payroll`, `/reports`, `/audit`, and `/my-payslips`; confirm unauthorized routes redirect to login.
+- [ ] Sign in as Owner; confirm owner screens load and create/save validation and database errors are friendly.
+- [ ] Sign in as Employee; confirm only that employee's released payslips are available and Owner-only routes remain blocked.
+- [ ] Check a released payslip PDF, responsive layouts at phone width, and browser console/network errors.
+- [ ] Leave the site idle for over 15 minutes, open it again, and verify the wake page, login cookie, database-backed key ring, and a new Blazor Server WebSocket connection.
+- [ ] Redeploy once, then confirm the session cookie still works with the existing `DataProtectionKeys` table.
 
 ## Tests
 
@@ -134,4 +149,4 @@ Tests cover deterministic domain behavior, rule verification gates and demo opt-
 ## Screenshots and live demo
 
 - Screenshots: **pending** (`docs/screenshots/`)
-- Live demo: **pending MonsterASP.NET account and deployment**
+- Live demo: **pending Render service setup and deployment**

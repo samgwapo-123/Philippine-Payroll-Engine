@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -92,6 +94,23 @@ public sealed class PayrollEndpointTests
         Assert.True((await signIn.CheckPasswordSignInAsync(employee, factory.SeedPassword!, lockoutOnFailure: false)).Succeeded);
     }
 
+    [Fact]
+    public async Task ConfiguredDataProtectionKeyRingPersistsInTheDatabase()
+    {
+        using var factory = new PayrollWebFactory(useDatabaseDataProtection: true);
+        Assert.True(factory.Services.GetRequiredService<IConfiguration>().GetValue<bool>("DataProtection:UseDatabase"));
+        using var scope = factory.Services.CreateScope();
+        var provider = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>();
+        var repository = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<KeyManagementOptions>>().Value.XmlRepository;
+        Assert.Contains("EntityFrameworkCoreXmlRepository", repository?.GetType().Name ?? "");
+        var protector = provider.CreateProtector("Payroll.Tests.Persistence");
+        var protectedValue = protector.Protect("persistent-key-check");
+
+        Assert.Equal("persistent-key-check", protector.Unprotect(protectedValue));
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.NotEmpty(await db.DataProtectionKeys.AsNoTracking().ToListAsync());
+    }
+
     private static async Task<HttpResponseMessage> GetAsEmployeeAsync(HttpClient client, Guid entryId, string userId)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"/payslips/{entryId}/pdf");
@@ -143,12 +162,14 @@ public sealed class PayrollEndpointTests
         private readonly bool seedDemoCafe;
         private readonly string contentRoot = Path.Combine(Path.GetTempPath(), $"ph-payroll-e2e-{Guid.NewGuid():N}");
         private readonly bool seedAccounts;
+        private readonly bool useDatabaseDataProtection;
         public string? SeedPassword { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(36)) + "aA1!";
 
-        public PayrollWebFactory(bool seedDemoCafe = false, bool seedAccounts = false)
+        public PayrollWebFactory(bool seedDemoCafe = false, bool seedAccounts = false, bool useDatabaseDataProtection = false)
         {
             this.seedDemoCafe = seedDemoCafe;
             this.seedAccounts = seedAccounts;
+            this.useDatabaseDataProtection = useDatabaseDataProtection;
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -156,10 +177,16 @@ public sealed class PayrollEndpointTests
             Directory.CreateDirectory(contentRoot);
             builder.UseEnvironment("Testing");
             builder.UseSetting("Testing:UseSqlite", "true");
+            builder.UseSetting("DataProtection:UseDatabase", useDatabaseDataProtection.ToString());
             builder.UseContentRoot(contentRoot);
             builder.ConfigureAppConfiguration((_, configuration) =>
             {
-                var values = new Dictionary<string, string?> { ["Testing:UseSqlite"] = "true", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() };
+                var values = new Dictionary<string, string?>
+                {
+                    ["Testing:UseSqlite"] = "true",
+                    ["DemoCafe:Enabled"] = seedDemoCafe.ToString(),
+                    ["DataProtection:UseDatabase"] = useDatabaseDataProtection.ToString()
+                };
                 if (seedAccounts)
                 {
                     values["Bootstrap:OwnerEmail"] = "owner-seed@example.test";
