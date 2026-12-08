@@ -9,24 +9,47 @@
 @inject AuthenticationStateProvider Authentication
 
 <PageTitle>Pay periods · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">PAYROLL / CUTOFF CALENDAR</p><h1>Pay periods</h1><p class="lead">Set up semi-monthly cutoffs and record attendance numbers.</p></div></section>
-<div class="work-grid">
-<section class="form-panel"><h2>Open a cutoff</h2>
-<EditForm Model="form" OnValidSubmit="SaveAsync"><DataAnnotationsValidator />
-<label>Cutoff number<InputSelect @bind-Value="form.CutoffNumber"><option value="1">First cutoff</option><option value="2">Second cutoff</option></InputSelect></label>
-<div class="form-row"><label>Starts<InputDate @bind-Value="form.Start" /></label><label>Ends<InputDate @bind-Value="form.End" /></label></div>
-<label>Pay date<InputDate @bind-Value="form.PayDate" /></label><label>Working days<InputNumber @bind-Value="form.WorkingDays" min="1" /></label>
-<button class="primary-button" type="submit">Create period</button></EditForm>
-@if (message is not null) { <p role="status">@message</p> }
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Payroll · Cutoff calendar</p>
+        <h1>Pay periods</h1>
+        <p class="lead">Set up semi-monthly cutoffs and record attendance numbers.</p>
+    </div>
 </section>
-<section class="list-panel"><div class="section-heading"><div><h2>Cutoff periods</h2><p>Attendance entry is available while a run is in Draft.</p></div></div>
-@if(periods.Count==0){<div class="empty-state"><h3>No pay periods yet</h3><p>Open a semi-monthly cutoff to start attendance entry.</p></div>}else{<div class="table-wrap"><table><thead><tr><th>Coverage</th><th>Cutoff</th><th>Pay date</th><th>Workdays</th><th>State</th></tr></thead><tbody>
-@foreach (var p in periods) { <tr><td>@p.StartDate.ToString("dd MMM") – @p.EndDate.ToString("dd MMM yyyy")</td><td>@p.CutoffNumber</td><td>@p.PayDate.ToString("dd MMM yyyy")</td><td>@p.WorkingDays</td><td>@p.State</td></tr> }
-</tbody></table></div>}</section></div>
+<div class="work-grid">
+    <section class="form-panel">
+        <h2>Open a cutoff</h2>
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <label>Cutoff number<InputSelect @bind-Value="form.CutoffNumber"><option value="1">First cutoff</option><option value="2">Second cutoff</option></InputSelect></label>
+            <div class="form-row"><label>Starts<InputDate @bind-Value="form.Start" /></label><label>Ends<InputDate @bind-Value="form.End" /></label></div>
+            <label>Pay date<InputDate @bind-Value="form.PayDate" /></label>
+            <label>Working days<InputNumber @bind-Value="form.WorkingDays" min="1" /></label>
+            <button class="primary-button" type="submit">Create period</button>
+        </EditForm>
+        @if (message is not null) { <p class="form-status" role="status">@message</p> }
+    </section>
+    <section class="list-panel">
+        <div class="section-heading">
+            <div><h2>Cutoff periods</h2><p>Attendance entry is available while a run is in Draft.</p></div>
+        </div>
+        @if(periods.Count==0){<div class="empty-state"><h3>No pay periods yet</h3><p>Open a semi-monthly cutoff to start attendance entry.</p></div>}else{<div class="table-wrap"><table class="period-table"><thead><tr><th>Coverage</th><th>Cutoff</th><th>Pay date</th><th>Workdays</th><th>State</th></tr></thead><tbody>
+        @foreach (var p in periods) { <tr><td class="mono">@p.StartDate.ToString("dd MMM") – @p.EndDate.ToString("dd MMM yyyy")</td><td class="mono">@p.CutoffNumber</td><td class="mono">@p.PayDate.ToString("dd MMM yyyy")</td><td class="mono">@p.WorkingDays</td><td class="status-cell">@p.State</td></tr> }
+        </tbody></table></div>}
+    </section>
+</div>
 
-<section class="list-panel attendance-panel"><h2>Attendance numbers</h2><p>Enter paid working days manually. The app does not track attendance.</p>
-<div class="form-row attendance-controls"><label>Period<InputSelect @bind-Value="selectedPeriodId"><option value="">Choose a draft cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy")</option>}</InputSelect></label><button class="secondary-button" @onclick="LoadAttendanceAsync">Load employees</button></div>
-@if (attendanceRows.Count > 0) { <EditForm Model="this" OnValidSubmit="SaveAttendanceAsync"><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Paid days</th><th>Override reason (optional)</th></tr></thead><tbody>@foreach(var row in attendanceRows){<tr><td>@row.Name</td><td><InputNumber @bind-Value="row.PaidDays" min="0" max="@row.WorkingDays" /></td><td><InputText @bind-Value="row.Reason" /></td></tr>}</tbody></table></div><button class="primary-button" type="submit">Save attendance</button></EditForm> } else if(selectedPeriodId is not null && employees.Count==0){<div class="empty-state"><h3>No active employees to record</h3><p>Add active employee records before entering attendance.</p><a href="/employees">Open employee records</a></div>}</section>
+<section class="list-panel attendance-panel">
+    <div class="section-heading">
+        <div><h2>Attendance numbers</h2><p>Enter paid working days manually. The app does not track attendance.</p></div>
+    </div>
+    <div class="form-row attendance-controls">
+        <label>Period<InputSelect @bind-Value="selectedPeriodId"><option value="">Choose a draft cutoff</option>@foreach(var p in periods.Where(x=>x.State==PayrollState.Draft)){<option value="@p.Id">@p.StartDate.ToString("dd MMM")–@p.EndDate.ToString("dd MMM yyyy")</option>}</InputSelect></label>
+        <button class="secondary-button" @onclick="LoadAttendanceAsync">Load employees</button>
+    </div>
+    @if (attendanceRows.Count > 0) { <EditForm Model="this" OnValidSubmit="SaveAttendanceAsync"><div class="table-wrap"><table class="attendance-table"><thead><tr><th>Employee</th><th>Paid days</th><th>Override reason (optional)</th></tr></thead><tbody>@foreach(var row in attendanceRows){<tr><td class="cell-strong">@row.Name</td><td><InputNumber @bind-Value="row.PaidDays" min="0" max="@row.WorkingDays" /></td><td><InputText @bind-Value="row.Reason" /></td></tr>}</tbody></table></div><button class="primary-button" type="submit">Save attendance</button></EditForm> } else if(selectedPeriodId is not null && employees.Count==0){<div class="empty-state"><h3>No active employees to record</h3><p>Add active employee records before entering attendance.</p><a href="/employees">Open employee records</a></div>}
+</section>
 
 @code {
  private List<PayPeriod> periods=[]; private List<Employee> employees=[]; private List<AttendanceRow> attendanceRows=[]; private Guid? selectedPeriodId; private string? message; private PeriodForm form=new();
