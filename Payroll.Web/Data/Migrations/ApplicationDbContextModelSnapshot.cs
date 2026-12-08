@@ -416,6 +416,12 @@ namespace Payroll.Web.Data.Migrations
                     b.Property<Guid?>("CorrectsEntryId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CorrectionPaidDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasColumnType("text");
+
                     b.Property<decimal>("EmployeeDeductions")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");

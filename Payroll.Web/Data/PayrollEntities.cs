@@ -60,6 +60,8 @@ public sealed class PayrollEntry
     public decimal NetPay { get; set; }
     public Guid? CorrectsEntryId { get; set; }
     public PayrollEntry? CorrectsEntry { get; set; }
+    public int? CorrectionPaidDays { get; set; }
+    public string? CorrectionReason { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? ApprovedBy { get; set; }
     public DateTimeOffset? ReleasedAt { get; set; }
