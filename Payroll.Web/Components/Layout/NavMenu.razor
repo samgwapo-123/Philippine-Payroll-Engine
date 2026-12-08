@@ -2,63 +2,78 @@
 
 @inject NavigationManager NavigationManager
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Cebu Café Payroll</a>
-    </div>
+<input type="checkbox" id="nav-toggle" title="Navigation menu" class="navbar-toggler" aria-label="Toggle navigation" />
+
+<div class="nav-brand-row">
+    <a class="navbar-brand" href="">
+        <span class="brand-seal" aria-hidden="true">₱</span>
+        <span class="brand-copy">
+            <span class="brand-name">Cebu Café Payroll</span>
+            <span class="brand-sub">Payroll engine · demo</span>
+        </span>
+    </a>
+
+    <label class="nav-toggle-label" for="nav-toggle">
+        <span></span>
+        <span></span>
+        <span></span>
+    </label>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
+    <nav class="nav flex-column" aria-label="Main navigation">
         <AuthorizeView Roles="Owner">
             <Authorized>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="employees">Employees</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="periods">Pay periods</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="rules">Rule tables</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="payroll">Payroll runs</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="reports">Contribution summary</NavLink></div>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="audit">Audit log</NavLink></div>
+                <p class="nav-section-label">Operations</p>
+                <div class="nav-item"><NavLink class="nav-link" href="employees">Employees</NavLink></div>
+                <div class="nav-item"><NavLink class="nav-link" href="periods">Pay periods</NavLink></div>
+                <div class="nav-item"><NavLink class="nav-link" href="rules">Rule tables</NavLink></div>
+                <div class="nav-item"><NavLink class="nav-link" href="payroll">Payroll runs</NavLink></div>
+                <div class="nav-item"><NavLink class="nav-link" href="reports">Contribution summary</NavLink></div>
+                <div class="nav-item"><NavLink class="nav-link" href="audit">Audit log</NavLink></div>
             </Authorized>
         </AuthorizeView>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
+
+        <p class="nav-section-label">Workspace</p>
+        <div class="nav-item">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Home</NavLink>
         </div>
 
-<AuthorizeView>
+        <AuthorizeView>
             <Authorized>
-                <div class="nav-item px-3"><NavLink class="nav-link" href="my-payslips">My payslips</NavLink></div>
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Manage">
-                            @context.User.Identity?.Name
+                <div class="nav-item"><NavLink class="nav-link" href="my-payslips">My payslips</NavLink></div>
+
+                <p class="nav-section-label">Account</p>
+                <div class="nav-account">
+                    <span class="nav-account-label">Signed in as</span>
+                    <NavLink class="nav-link nav-account-name" href="Account/Manage">
+                        @context.User.Identity?.Name
                     </NavLink>
-                </div>
-                <div class="nav-item px-3">
                     <form action="Account/Logout" method="post">
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
-                        <button type="submit" class="nav-link">
-                            Logout
+                        <button type="submit" class="nav-link nav-logout">
+                            Log out
                         </button>
                     </form>
                 </div>
             </Authorized>
             <NotAuthorized>
-                <div class="nav-item px-3">
+                <p class="nav-section-label">Account</p>
+                <div class="nav-item">
                     <NavLink class="nav-link" href="Account/Register">
                         Create account
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item">
                     <NavLink class="nav-link" href="Account/Login">
                         Sign in
                     </NavLink>
                 </div>
             </NotAuthorized>
         </AuthorizeView>
+
+        <p class="nav-footnote">Demo data only. Not official payroll.</p>
     </nav>
 </div>
 
@@ -82,5 +97,3 @@
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
-
-
