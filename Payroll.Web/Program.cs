@@ -104,36 +104,43 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
     return Results.File(new PayslipPdf(data).GeneratePdf(), "application/pdf", $"payslip-{entry.Employee.EmployeeNumber}-{entry.PayPeriod.PayDate:yyyyMMdd}.pdf");
 }).RequireAuthorization();
 
-using (var scope = app.Services.CreateScope())
+try
 {
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (useIsolatedTestDatabase)
-        await db.Database.EnsureCreatedAsync();
-    else
-        await db.Database.MigrateAsync();
-    await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
-    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    foreach (var role in new[] { "Owner", "Employee" })
-        if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
-    var ownerEmail = builder.Configuration["Bootstrap:OwnerEmail"];
-    var ownerPassword = builder.Configuration["Bootstrap:OwnerPassword"];
-    if (!string.IsNullOrWhiteSpace(ownerEmail) && !string.IsNullOrWhiteSpace(ownerPassword))
+    using (var scope = app.Services.CreateScope())
     {
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var owner = await users.FindByEmailAsync(ownerEmail);
-        if (owner is null)
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        if (useIsolatedTestDatabase)
+            await db.Database.EnsureCreatedAsync();
+        else
+            await db.Database.MigrateAsync();
+        await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        foreach (var role in new[] { "Owner", "Employee" })
+            if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
+        var ownerEmail = builder.Configuration["Bootstrap:OwnerEmail"];
+        var ownerPassword = builder.Configuration["Bootstrap:OwnerPassword"];
+        if (!string.IsNullOrWhiteSpace(ownerEmail) && !string.IsNullOrWhiteSpace(ownerPassword))
         {
-            owner = new ApplicationUser { UserName = ownerEmail, Email = ownerEmail, EmailConfirmed = true };
-            var created = await users.CreateAsync(owner, ownerPassword);
-            if (!created.Succeeded) throw new InvalidOperationException("Configured bootstrap owner could not be created.");
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var owner = await users.FindByEmailAsync(ownerEmail);
+            if (owner is null)
+            {
+                owner = new ApplicationUser { UserName = ownerEmail, Email = ownerEmail, EmailConfirmed = true };
+                var created = await users.CreateAsync(owner, ownerPassword);
+                if (!created.Succeeded) throw new InvalidOperationException("Configured bootstrap owner could not be created.");
+            }
+            if (!await users.IsInRoleAsync(owner, "Owner")) await users.AddToRoleAsync(owner, "Owner");
         }
-        if (!await users.IsInRoleAsync(owner, "Owner")) await users.AddToRoleAsync(owner, "Owner");
+        if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            await DemoCafeSeeder.SeedAsync(db, users, builder.Configuration["DemoCafe:EmployeeEmail"], builder.Configuration["DemoCafe:EmployeePassword"]);
+        }
     }
-    if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
-    {
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        await DemoCafeSeeder.SeedAsync(db, users, builder.Configuration["DemoCafe:EmployeeEmail"], builder.Configuration["DemoCafe:EmployeePassword"]);
-    }
+}
+catch (Exception)
+{
+    throw new InvalidOperationException("Database initialization failed. The configured connection details are redacted.");
 }
 
 app.Run();
