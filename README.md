@@ -1,6 +1,6 @@
 # Philippine Payroll Engine
 
-An explainable payroll computation aid for a **fictional Cebu café** with about 15 monthly paid employees. The project demonstrates attendance based semi-monthly payroll, Philippine contribution schedules, approval history, and employee payslips. It is a classroom and portfolio project, not a real client's system.
+An explainable Philippine payroll workspace for a business Owner and its employees. Owners manage employee records, attendance-based pay periods, review and release payroll; employees can access only their own released payslips. The included demo dataset represents a **fictional Cebu café** with about 15 monthly paid employees. The project is a classroom and portfolio demonstration, not a real client's system.
 
 > **Computation aid, not a compliance product.** This software is not certified for legal, tax, or payroll compliance. A qualified Philippine payroll professional must review statutory coverage, rule tables, worked examples, employer policies, and each result before any real compensation is processed.
 

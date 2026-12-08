@@ -37,7 +37,7 @@
             <div><h2>Employee register</h2><p>Salary and masked ID details are visible to Owner/Admin only.</p></div>
             <span class="quiet-meta">@employees.Count records</span>
         </div>
-        @if (employees.Count == 0) { <div class="empty-state"><h3>No employees yet</h3><p>Add a café employee to include them in pay periods.</p></div> }
+        @if (employees.Count == 0) { <div class="empty-state"><h3>No employees yet</h3><p>Add an employee to include them in pay periods.</p></div> }
         else { <div class="table-wrap"><table class="employee-table"><thead><tr><th>Number</th><th>Employee</th><th>Masked ID</th><th>Start date</th><th class="money">Monthly salary</th><th>Status</th></tr></thead><tbody>
         @foreach (var employee in employees) { <tr><td class="mono">@employee.EmployeeNumber</td><td class="cell-strong">@employee.GivenName @employee.FamilyName</td><td class="mono">@(string.IsNullOrWhiteSpace(employee.GovernmentIdMasked) ? "Not provided" : employee.GovernmentIdMasked)</td><td class="mono">@employee.EmploymentStart.ToString("dd MMM yyyy")</td><td class="money">₱@employee.MonthlySalary.ToString("N2")</td><td class="status-cell">@(employee.Active ? "Active" : "Inactive")</td></tr> }
         </tbody></table></div> }
