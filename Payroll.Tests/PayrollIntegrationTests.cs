@@ -10,59 +10,6 @@ namespace Payroll.Tests;
 public sealed class PayrollIntegrationTests
 {
     [Fact]
-    public async Task ExistingDevelopmentSqliteDatabaseReceivesRuleMetadataAndVerifiedSeedHistory()
-    {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync();
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = """
-                CREATE TABLE StatutoryRules (
-                    Id TEXT NOT NULL PRIMARY KEY,
-                    Agency INTEGER NOT NULL,
-                    Version TEXT NOT NULL,
-                    EffectiveFrom TEXT NOT NULL,
-                    EffectiveTo TEXT NULL,
-                    SourceUrl TEXT NOT NULL,
-                    VerifiedOn TEXT NULL,
-                    VerifiedBy TEXT NULL,
-                    NeedsVerification INTEGER NOT NULL,
-                    BandsJson TEXT NOT NULL
-                );
-                """;
-            await command.ExecuteNonQueryAsync();
-            command.CommandText = """
-                INSERT INTO StatutoryRules (Id, Agency, Version, EffectiveFrom, EffectiveTo, SourceUrl, VerifiedOn, VerifiedBy, NeedsVerification, BandsJson)
-                VALUES ('11111111-1111-1111-1111-111111111111', 0, 'SSS-placeholder-seed', '2025-01-01', NULL, 'https://www.sss.gov.ph/', NULL, NULL, 1, '[]');
-                """;
-            await command.ExecuteNonQueryAsync();
-            command.CommandText = """
-                INSERT INTO StatutoryRules (Id, Agency, Version, EffectiveFrom, EffectiveTo, SourceUrl, VerifiedOn, VerifiedBy, NeedsVerification, BandsJson)
-                VALUES ('22222222-2222-2222-2222-222222222222', 1, 'PHIC-2026-pending-verification', '2026-01-01', NULL, 'https://www.philhealth.gov.ph/uhc/', NULL, NULL, 1, '[]');
-                """;
-            await command.ExecuteNonQueryAsync();
-        }
-
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
-        await using var db = new ApplicationDbContext(options);
-        await SqliteRuleSchemaCompatibility.EnsureCurrentAsync(db);
-        await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
-
-        var rules = await db.StatutoryRules.AsNoTracking().OrderBy(x => x.Agency).ThenBy(x => x.EffectiveFrom).ToListAsync();
-        Assert.Equal(6, rules.Count);
-        Assert.All(rules, rule => Assert.False(string.IsNullOrWhiteSpace(rule.Applicability)));
-        Assert.All(rules.Where(rule => !rule.DemoOnly), rule => Assert.False(rule.NeedsVerification));
-        Assert.Contains(rules, rule => rule.Version == "SSS-2025-EE");
-        var pendingPhilHealth = Assert.Single(rules, rule => rule.Version == "PHIC-2026-DEMO-CARRYFORWARD");
-        Assert.True(pendingPhilHealth.NeedsVerification);
-        Assert.True(pendingPhilHealth.DemoOnly);
-        Assert.NotEmpty(System.Text.Json.JsonSerializer.Deserialize<List<RuleBand>>(pendingPhilHealth.BandsJson)!);
-        Assert.Contains("CY2025", pendingPhilHealth.Applicability);
-        Assert.Equal(10_000m, rules.Single(rule => rule.Version == "PHIC-2025-Direct-Formal").ContributionFloor);
-        Assert.Equal(100_000m, rules.Single(rule => rule.Version == "PHIC-2025-Direct-Formal").ContributionCeiling);
-    }
-
-    [Fact]
     public async Task ApprovedContributionReportSeparatesEmployeeShareTaxAndEmployerCost()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

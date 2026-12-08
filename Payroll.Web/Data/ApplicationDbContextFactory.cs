@@ -8,8 +8,10 @@ public sealed class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Ap
     public ApplicationDbContext CreateDbContext(string[] args)
     {
         var connection = Environment.GetEnvironmentVariable("PAYROLL_DATABASE")
-            ?? "Host=localhost;Port=5432;Database=payroll_engine;Username=payroll_app;Password=design_time_only";
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(connection).Options;
+            ?? "Host=localhost;Port=5432;Database=payroll_engine;Username=payroll_app;Password=design_time_only;SSL Mode=Require";
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(PayrollDatabaseConnection.RequireSsl(connection))
+            .Options;
         return new ApplicationDbContext(options);
     }
 }
