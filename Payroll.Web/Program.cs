@@ -104,6 +104,7 @@ app.MapGet("/payslips/{entryId:guid}/pdf", async (Guid entryId, ApplicationDbCon
     return Results.File(new PayslipPdf(data).GeneratePdf(), "application/pdf", $"payslip-{entry.Employee.EmployeeNumber}-{entry.PayPeriod.PayDate:yyyyMMdd}.pdf");
 }).RequireAuthorization();
 
+var databaseInitializationStage = "create scope";
 try
 {
     using (var scope = app.Services.CreateScope())
@@ -112,8 +113,13 @@ try
         if (useIsolatedTestDatabase)
             await db.Database.EnsureCreatedAsync();
         else
+        {
+            databaseInitializationStage = "apply migrations";
             await db.Database.MigrateAsync();
+        }
+        databaseInitializationStage = "seed rule schedules";
         await StatutoryRuleSeeder.SeedMissingSchedulesAsync(db);
+        databaseInitializationStage = "create identity roles";
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in new[] { "Owner", "Employee" })
             if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
@@ -121,6 +127,7 @@ try
         var ownerPassword = builder.Configuration["Bootstrap:OwnerPassword"];
         if (!string.IsNullOrWhiteSpace(ownerEmail) && !string.IsNullOrWhiteSpace(ownerPassword))
         {
+            databaseInitializationStage = "seed owner account";
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var owner = await users.FindByEmailAsync(ownerEmail);
             if (owner is null)
@@ -133,6 +140,7 @@ try
         }
         if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoCafe:Enabled"))
         {
+            databaseInitializationStage = "seed demo employees";
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             await DemoCafeSeeder.SeedAsync(db, users, builder.Configuration["DemoCafe:EmployeeEmail"], builder.Configuration["DemoCafe:EmployeePassword"]);
         }
@@ -145,7 +153,8 @@ catch (Exception exception)
         ? postgresException.SqlState
         : "unavailable";
     app.Logger.LogError(
-        "Database initialization failed. RootType={RootType}; SqlState={SqlState}; connection details are redacted.",
+        "Database initialization failed at {Stage}. RootType={RootType}; SqlState={SqlState}; connection details are redacted.",
+        databaseInitializationStage,
         rootException.GetType().Name,
         sqlState);
     throw new InvalidOperationException("Database initialization failed. The configured connection details are redacted.");
