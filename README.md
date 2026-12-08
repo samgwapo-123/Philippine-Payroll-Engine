@@ -88,6 +88,10 @@ order by tablename;
 
 RLS is an additional database boundary. The server connects with its private database credential, and application authorization still enforces employee ownership and released payslip access. Do not expose this connection string to browser code or use it as a client credential.
 
+## First-time account setup and payroll workflow
+
+Use the in-app **How to use this app** guide from the navigation for the complete Owner and Employee walkthrough. Owner access is provisioned by the project administrator through the `Bootstrap__OwnerEmail` and `Bootstrap__OwnerPassword` settings; public registration does not grant Owner permissions. Employees register with their work email, then the Owner creates the employee record using that same email to link it to the account. Once linked, an Employee can view and download only their own released payslips. Owners verify source-backed rules, add employees, create pay periods and attendance, review and approve payroll, then release payslips. This demo is fictional and is not certified payroll software.
+
 ## Run locally
 
 Install the .NET 10 SDK, then from the repository root:

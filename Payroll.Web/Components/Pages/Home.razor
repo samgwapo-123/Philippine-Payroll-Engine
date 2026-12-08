@@ -9,6 +9,7 @@
         <h1>Payroll you can audit</h1>
         <p class="lead">A server-side computation aid for a fictional Cebu café. Each result is tied to attendance inputs and dated statutory rules.</p>
         <p class="notice">Fictional client and demo. Not legally certified payroll or a compliance product.</p>
+        <a class="home-guide-link" href="/getting-started">New here? See how Owner and Employee accounts work and follow the payroll steps →</a>
     </div>
     <div class="hero-mark" aria-hidden="true">
         <span>PAY PERIOD</span>
@@ -30,7 +31,7 @@
             <div><span>Draft cutoffs</span><strong>@draftCount</strong></div>
             <div><span>Rules needing verification</span><strong>@unverifiedCount</strong></div>
         </div>
-        <p class="home-hint">Approval is disabled until each effective statutory schedule is source-verified.</p>
+        <p class="home-hint">Approval is disabled until each effective statutory schedule is source-verified. <a href="/getting-started">Open the Owner’s step-by-step guide</a>.</p>
     </section>
 </Authorized></AuthorizeView>
 <AuthorizeView Roles="Employee"><Authorized>
@@ -42,7 +43,7 @@
             </div>
             <a class="primary-button" href="/my-payslips">View payslips</a>
         </div>
-        <p class="home-hint">Only statements released by the café owner are available to your account.</p>
+        <p class="home-hint">You can review and download only your released payslips. Ask the Owner to link your account if no payslips appear. <a href="/getting-started">See what employees can do</a>.</p>
     </section>
 </Authorized></AuthorizeView>
 @code{private int employeeCount,draftCount,unverifiedCount;protected override async Task OnInitializedAsync(){employeeCount=await Db.Employees.CountAsync(x=>x.Active);draftCount=await Db.PayPeriods.CountAsync(x=>x.State==Payroll.Domain.PayrollState.Draft);unverifiedCount=await Db.StatutoryRules.CountAsync(x=>x.NeedsVerification);}}

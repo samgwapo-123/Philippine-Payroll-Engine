@@ -21,7 +21,8 @@
     <section class="auth-intro">
         <p class="eyebrow">Cebu Café Payroll · demo</p>
         <h1>Create an account</h1>
-        <p class="lead">Employee accounts can read only their own released payslips. Owner access is assigned separately.</p>
+        <p class="lead">Create an Employee account with your work email. Ask the Owner to link this same email to your employee record before payslips can appear. Owner access is provisioned separately.</p>
+        <p class="notice">Managers cannot get Owner access from this page. <a href="/getting-started">Read the account setup guide</a>.</p>
         <p class="notice">Fictional client and demo data. This is a computation aid, not a compliance product.</p>
     </section>
 
@@ -85,6 +86,14 @@
         if (!result.Succeeded)
         {
             identityErrors = result.Errors;
+            return;
+        }
+
+        var employeeRoleResult = await UserManager.AddToRoleAsync(user, "Employee");
+        if (!employeeRoleResult.Succeeded)
+        {
+            identityErrors = employeeRoleResult.Errors;
+            await UserManager.DeleteAsync(user);
             return;
         }
 

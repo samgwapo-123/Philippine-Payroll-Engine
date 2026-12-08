@@ -1064,6 +1064,17 @@ td .quiet-meta {
    States and notices
    ========================================================================== */
 
+.home-guide-link{display:inline-block;margin-top:14px;font-weight:600;color:var(--accent)}
+.guide-content{max-width:1050px;margin:0 auto;padding:0 32px 48px}
+.guide-section{padding:26px 0;border-bottom:1px solid var(--line)}
+.guide-section h2{font-size:22px;font-weight:500;margin:6px 0 14px}
+.guide-section p{max-width:820px;line-height:1.6;color:var(--sub)}
+.guide-steps{padding-left:26px;max-width:900px}
+.guide-steps li{padding:8px 0 8px 6px;line-height:1.6;color:var(--sub)}
+.guide-steps li::marker{font-family:'IBM Plex Mono',monospace;color:var(--accent)}
+.guide-steps strong{color:var(--ink)}
+.guide-section a:not(.primary-button){color:var(--accent);font-weight:600}
+@media(max-width:600px){.guide-content{padding:0 18px 32px}.guide-section{padding:20px 0}}
 .empty-state,
 .error-state {
     margin: 12px 0;
