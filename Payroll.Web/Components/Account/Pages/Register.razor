@@ -15,17 +15,22 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Register</PageTitle>
+<PageTitle>Register · Payroll Engine</PageTitle>
 
-<h1>Register</h1>
+<div class="auth-shell">
+    <section class="auth-intro">
+        <p class="eyebrow">Cebu Café Payroll · demo</p>
+        <h1>Create an account</h1>
+        <p class="lead">Employee accounts can read only their own released payslips. Owner access is assigned separately.</p>
+        <p class="notice">Fictional client and demo data. This is a computation aid, not a compliance product.</p>
+    </section>
 
-<div class="row">
-    <div class="col-lg-6">
+    <section class="auth-card">
         <StatusMessage Message="@Message" />
         <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
             <DataAnnotationsValidator />
-            <h2>Create a new account.</h2>
-            <hr />
+            <h2>New account</h2>
+            <p class="auth-hint">Use a work email and a password of at least six characters.</p>
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
                 <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
@@ -39,19 +44,17 @@
             </div>
             <div class="form-floating mb-3">
                 <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label for="Input.ConfirmPassword">Confirm Password</label>
+                <label for="Input.ConfirmPassword">Confirm password</label>
                 <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
+            <button type="submit" class="primary-button auth-submit">Register</button>
+            <p class="auth-switch">Already have an account? <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Sign in</a></p>
         </EditForm>
-    </div>
-    <div class="col-lg-4 col-lg-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
+        <section class="auth-external">
+            <h2>External registration</h2>
             <ExternalLoginPicker />
         </section>
-    </div>
+    </section>
 </div>
 
 @code {
