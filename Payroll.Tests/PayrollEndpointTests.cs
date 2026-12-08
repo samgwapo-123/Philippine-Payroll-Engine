@@ -1,8 +1,10 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +67,24 @@ public sealed class PayrollEndpointTests
         Assert.Empty(await db.PayrollEntries.ToListAsync());
     }
 
+    [Fact]
+    public async Task DevelopmentOwnerAndEmployeeAccountsCanSignInWithTheirAssignedRoles()
+    {
+        using var factory = new PayrollWebFactory(seedDemoCafe: true, seedAccounts: true);
+        _ = factory.Services;
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
+        var owner = await users.FindByEmailAsync("owner-seed@example.test");
+        var employee = await users.FindByEmailAsync("employee-seed@example.test");
+        Assert.NotNull(owner);
+        Assert.NotNull(employee);
+        Assert.True(await users.IsInRoleAsync(owner, "Owner"));
+        Assert.True(await users.IsInRoleAsync(employee, "Employee"));
+        Assert.True((await signIn.CheckPasswordSignInAsync(owner, factory.SeedPassword!, lockoutOnFailure: false)).Succeeded);
+        Assert.True((await signIn.CheckPasswordSignInAsync(employee, factory.SeedPassword!, lockoutOnFailure: false)).Succeeded);
+    }
+
     private static async Task<HttpResponseMessage> GetAsEmployeeAsync(HttpClient client, Guid entryId, string userId)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"/payslips/{entryId}/pdf");
@@ -115,16 +135,32 @@ public sealed class PayrollEndpointTests
     {
         private readonly bool seedDemoCafe;
         private readonly string contentRoot = Path.Combine(Path.GetTempPath(), $"ph-payroll-e2e-{Guid.NewGuid():N}");
+        private readonly bool seedAccounts;
+        public string? SeedPassword { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(36)) + "aA1!";
 
-        public PayrollWebFactory(bool seedDemoCafe = false) => this.seedDemoCafe = seedDemoCafe;
+        public PayrollWebFactory(bool seedDemoCafe = false, bool seedAccounts = false)
+        {
+            this.seedDemoCafe = seedDemoCafe;
+            this.seedAccounts = seedAccounts;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             Directory.CreateDirectory(contentRoot);
             builder.UseEnvironment("Development");
             builder.UseContentRoot(contentRoot);
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() }));
+            builder.ConfigureAppConfiguration((_, configuration) =>
+            {
+                var values = new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = "", ["DemoCafe:Enabled"] = seedDemoCafe.ToString() };
+                if (seedAccounts)
+                {
+                    values["Bootstrap:OwnerEmail"] = "owner-seed@example.test";
+                    values["Bootstrap:OwnerPassword"] = SeedPassword;
+                    values["DemoCafe:EmployeeEmail"] = "employee-seed@example.test";
+                    values["DemoCafe:EmployeePassword"] = SeedPassword;
+                }
+                configuration.AddInMemoryCollection(values);
+            });
             builder.ConfigureTestServices(services =>
             {
                 services.AddAuthentication(options =>
