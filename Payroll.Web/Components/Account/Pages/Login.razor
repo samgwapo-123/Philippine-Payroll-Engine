@@ -33,10 +33,12 @@
                 <label for="Input.Email" class="form-label">Email</label>
                 <ValidationMessage For="() => Input.Email" class="text-danger" />
             </div>
-            <div class="form-floating password-field mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
+            <div class="password-field mb-3">
                 <label for="Input.Password" class="form-label">Password</label>
-                <button type="button" class="password-toggle" data-password-toggle aria-controls="Input.Password" aria-pressed="false">Show</button>
+                <div class="password-input-wrap">
+                    <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
+                    <button type="button" class="password-toggle" data-password-toggle aria-controls="Input.Password" aria-label="Show password" title="Show password" aria-pressed="false"><svg data-eye-open viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg data-eye-closed viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-4 4.8M6.2 6.3C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 1.9-.2 2.8-.5"/></svg></button>
+                </div>
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
             </div>
             <div class="check-row auth-remember">

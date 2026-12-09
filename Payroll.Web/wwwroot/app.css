@@ -1960,11 +1960,14 @@ details li + li {
 .guide-steps { display: grid; gap: 12px; margin: 0; padding-left: 22px; color: var(--ink-2); }
 .guide-steps li { padding-left: 4px; }
 .guide-steps strong { color: var(--ink); font-weight: 500; }
-.password-field { position: relative; }
-.password-field input { padding-right: 84px !important; }
-.password-toggle { position: absolute; z-index: 4; top: 4px; right: 6px; min-width: 56px; min-height: 38px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--accent); font-size: 13px; cursor: pointer; }
-.password-toggle:hover { background: var(--accent-soft); }
-.password-field:focus-within .password-toggle { top: 5px; }
+.password-field { display: grid; gap: 6px; margin: 0 0 16px; }
+.password-field > label { display: block; margin: 0; color: var(--ink-2); font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; }
+.password-input-wrap { position: relative; min-width: 0; }
+.password-input-wrap > input.form-control { min-height: 46px; padding-right: 56px; }
+.password-toggle { position: absolute; top: 50%; right: 4px; z-index: 2; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; transform: translateY(-50%); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-2); cursor: pointer; }
+.password-toggle:hover { background: var(--accent-soft); color: var(--accent-ink); }
+.password-toggle svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.password-toggle svg[hidden] { display: none; }
 .more-details { margin: 12px 0 18px; padding-top: 10px; border-top: 1px solid var(--line); }
 .more-details summary { width: fit-content; padding: 4px 0; color: var(--accent); font-size: var(--fs-sm); cursor: pointer; }
 .more-details[open] summary { margin-bottom: 12px; }
