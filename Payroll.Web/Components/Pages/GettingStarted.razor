@@ -1,27 +1,49 @@
 @page "/getting-started"
 @using Microsoft.AspNetCore.Authorization
-<PageTitle>How to use this app · Payroll Engine</PageTitle>
-<section class="page-head"><div><p class="eyebrow">A QUICK GUIDE</p><h1>How to use this app</h1><p class="lead">This demo has two roles. Owners prepare and release payroll; employees see only their own released payslips.</p></div></section>
-<main class="guide-content">
-    <AuthorizeView Roles="Owner"><Authorized>
-        <section class="guide-section"><p class="eyebrow">OWNER / MANAGER</p><h2>Prepare a payroll</h2><ol class="guide-steps">
-            <li><strong>Verify the rules.</strong> Open <a href="/rules">Rule tables</a>, check effective dates and official source links, and mark only verified records as verified. Missing or unverified rules block approval.</li>
-            <li><strong>Add your team.</strong> In <a href="/employees">Employees</a>, enter employee number, name, salary and start date. Store masked government IDs only.</li>
-            <li><strong>Create a cutoff and enter attendance.</strong> In <a href="/periods">Pay periods</a>, enter the date range, pay date, working days, and paid days. This app does not track shifts.</li>
-            <li><strong>Review and approve.</strong> In <a href="/payroll">Payroll runs</a>, load the cutoff and inspect calculations, deductions, rule versions, and source links before approval.</li>
-            <li><strong>Release and audit.</strong> Release approved payslips. Use <a href="/reports">Contribution summary</a> and <a href="/audit">Audit log</a> to review results and changes.</li>
-        </ol><p class="review-notice"><strong>Safety:</strong> This fictional school demo is not certified payroll software. Verify all statutory rules from official sources. Do not enter real employee identity or payroll data.</p></section>
-        <section class="guide-section"><p class="eyebrow">OWNER ACCOUNT</p><h2>How Owner access is created</h2><p>There is no public Owner registration. The first Owner account is provisioned by the app’s administrator through the Render dashboard bootstrap settings. If you do not have Owner access, ask the project administrator to configure the Owner email and password there; creating an account on the public registration page does not grant Owner permissions.</p></section>
-    </Authorized></AuthorizeView>
-    <AuthorizeView Roles="Employee"><Authorized>
-        <section class="guide-section"><p class="eyebrow">EMPLOYEE</p><h2>Your account and payslips</h2><ol class="guide-steps">
-            <li>Create an account using the same email your business Owner will use to link your employee record, then sign in.</li>
-            <li>Ask the Owner to add your employee record with that email. Until it is linked and payroll is released, your payslip list may be empty.</li>
-            <li>Open <a href="/my-payslips">My payslips</a> to see released statements, review gross pay, deductions and net pay, inspect calculation details, or download a PDF.</li>
-        </ol><p>You can see only payslips linked to your account after release. You cannot edit attendance, employee records, payroll calculations, or another employee’s statements.</p></section>
-    </Authorized></AuthorizeView>
-    <AuthorizeView>
-        <Authorized><section class="guide-section"><h2>Your role</h2><p>Sign in to see the steps and screens available for your account.</p><a class="primary-button" href="/Account/Login">Sign in</a></section></Authorized>
-        <NotAuthorized><section class="guide-section"><h2>Choose the right account</h2><p><strong>Employee?</strong> Create an account with your work email, then ask the Owner to link that same email to your employee record.</p><p><strong>Owner/Manager?</strong> Owner access is created by the project administrator using Render bootstrap settings. Public account registration does not grant Owner access.</p><a class="primary-button" href="/Account/Register">Create employee account</a> <a href="/Account/Login">Already registered? Sign in</a></section></NotAuthorized>
+
+<PageTitle>Getting started · Payroll Engine</PageTitle>
+<section class="page-head">
+    <p class="eyebrow">Payroll workspace</p>
+    <h1>Getting started</h1>
+    <p class="lead">Choose the steps for your role. A new account does not get Owner access automatically.</p>
+</section>
+
+<div class="guide-content">
+    <AuthorizeView Roles="Owner">
+        <Authorized>
+            <section class="guide-section">
+                <p class="eyebrow">Owner/Admin</p>
+                <h2>Add employees and prepare payroll</h2>
+                <ol class="guide-steps">
+                    <li><strong>Add an employee.</strong> Open <a href="/employees">Employees</a>, enter their name, employee number, and monthly basic pay. To link an employee login, use the email they registered with.</li>
+                    <li><strong>Create a pay period.</strong> Open <a href="/periods">Run payroll</a> and enter the dates, pay date, and working days.</li>
+                    <li><strong>Enter attendance.</strong> On the same page, choose the draft period and record paid days.</li>
+                    <li><strong>Review and release.</strong> Open <a href="/payroll">Payroll review</a>, check the figures and rule status, then use the action enabled for the current state.</li>
+                    <li><strong>Check your results.</strong> Open <a href="/reports">Reports</a> to review approved and released totals.</li>
+                </ol>
+            </section>
+        </Authorized>
     </AuthorizeView>
-</main>
+
+    <AuthorizeView Roles="Employee">
+        <Authorized>
+            <section class="guide-section">
+                <p class="eyebrow">Employee</p>
+                <h2>Find and understand your payslip</h2>
+                <ol class="guide-steps">
+                    <li>Open <a href="/my-payslips">Payslips</a> to see your released pay statements, newest first.</li>
+                    <li>Gross pay is before employee deductions. Net pay is what remains after deductions.</li>
+                    <li>Open the calculation details to see the figures, rules, and sources. Use Download PDF for a copy.</li>
+                </ol>
+            </section>
+        </Authorized>
+    </AuthorizeView>
+
+    <section class="guide-section">
+        <p class="eyebrow">Account access</p>
+        <h2>How to get the right screen</h2>
+        <p><strong>Employees:</strong> Register at <a href="/Account/Register">Create account</a> with your work email. Ask the Owner/Admin to add your employee record with that same email. Once linked, your Payslips link will appear. Until then, your account has no payroll role, so you will only see this guide.</p>
+        <p><strong>Owner/Admin:</strong> There is no public Owner registration. A project administrator creates Owner access through the configured bootstrap account. Ask your project administrator to set it up; registering a regular account does not grant Owner access.</p>
+        <p class="notice">Demo data, fictional. This app is a payroll computation aid, not a compliance product.</p>
+    </section>
+</div>

@@ -24,10 +24,12 @@
             <DataAnnotationsValidator /><ValidationSummary />
             <label>Employee number<InputText @bind-Value="form.EmployeeNumber" required /></label>
             <div class="form-row"><label>Given name<InputText @bind-Value="form.GivenName" required /></label><label>Family name<InputText @bind-Value="form.FamilyName" required /></label></div>
-            <label>Monthly basic salary<InputNumber @bind-Value="form.MonthlySalary" min="0" step="0.01" required /></label>
-            <label>Employment start<InputDate @bind-Value="form.EmploymentStart" /></label>
-            <label>Masked government ID<InputText @bind-Value="form.GovernmentIdMasked" placeholder="••••••1234" /><small>Store a masked value only. Never enter the complete government ID number.</small></label>
-            <label>Employee login email, optional<InputText @bind-Value="form.Email" type="email" /></label>
+            <label>Monthly basic pay<InputNumber @bind-Value="form.MonthlySalary" min="0" step="0.01" required /><small>Enter the employee’s monthly salary before deductions.</small></label>
+            <details class="more-details"><summary>More details</summary>
+                <label>Employment start date<InputDate @bind-Value="form.EmploymentStart" /></label>
+                <label>Masked government ID<InputText @bind-Value="form.GovernmentIdMasked" placeholder="••••••1234" /><small>Store a masked value only. Never enter the complete government ID number.</small></label>
+                <label>Employee login email, optional<InputText @bind-Value="form.Email" type="email" /></label>
+            </details>
             <button class="primary-button" type="submit">Save employee</button>
         </EditForm>
         @if (!string.IsNullOrWhiteSpace(message)) { <p class="form-status" role="status">@message</p> }
@@ -37,7 +39,7 @@
             <div><h2>Employee register</h2><p>Salary and masked ID details are visible to Owner/Admin only.</p></div>
             <span class="quiet-meta">@employees.Count records</span>
         </div>
-        @if (employees.Count == 0) { <div class="empty-state"><h3>No employees yet</h3><p>Add an employee to include them in pay periods.</p></div> }
+        @if (employees.Count == 0) { <div class="empty-state"><h3>No employees yet</h3><p>Add an employee to include them in a pay period.</p><a href="/periods">Next: create a pay period</a></div> }
         else { <div class="table-wrap"><table class="employee-table"><thead><tr><th>Number</th><th>Employee</th><th>Masked ID</th><th>Start date</th><th class="money">Monthly salary</th><th>Status</th></tr></thead><tbody>
         @foreach (var employee in employees) { <tr><td class="mono">@employee.EmployeeNumber</td><td class="cell-strong">@employee.GivenName @employee.FamilyName</td><td class="mono">@(string.IsNullOrWhiteSpace(employee.GovernmentIdMasked) ? "Not provided" : employee.GovernmentIdMasked)</td><td class="mono">@employee.EmploymentStart.ToString("dd MMM yyyy")</td><td class="money">₱@employee.MonthlySalary.ToString("N2")</td><td class="status-cell">@(employee.Active ? "Active" : "Inactive")</td></tr> }
         </tbody></table></div> }

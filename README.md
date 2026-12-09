@@ -1,12 +1,12 @@
 # Philippine Payroll Engine
 
-An explainable Philippine payroll workspace for a business Owner and its employees. Owners manage employee records, attendance-based pay periods, review and release payroll; employees can access only their own released payslips. The included demo dataset represents a **fictional Cebu café** with about 15 monthly paid employees. The project is a classroom and portfolio demonstration, not a real client's system.
+Philippine payroll computation aid for small employers. Owners manage employee records, semi-monthly periods, attendance, payroll review, and payslip release. Employees can access only their own released payslips. Version 1 supports monthly-paid employees and semi-monthly periods. It does not calculate overtime, holiday pay, loans, or 13th month pay. This is a classroom and portfolio project, not a compliance product.
 
 > **Computation aid, not a compliance product.** This software is not certified for legal, tax, or payroll compliance. A qualified Philippine payroll professional must review statutory coverage, rule tables, worked examples, employer policies, and each result before any real compensation is processed.
 
 ## Problem and fictional client
 
-The demo café needs a repeatable way to enter manual attendance, calculate semi-monthly pay, review employer and employee contributions separately, and explain where each value came from. The client, employees, IDs, and payroll periods in the demo dataset are fictional. Government ID fields contain masked fake values only.
+The fictional demo employer needs a repeatable way to enter manual attendance, calculate semi-monthly pay, review employer and employee contributions separately, and explain where each value came from. The demo client, employees, IDs, and payroll periods are fictional. Government ID fields contain masked fake values only.
 
 ## Features
 
@@ -18,7 +18,7 @@ The demo café needs a repeatable way to enter manual attendance, calculate semi
 - Immutable approval snapshots retain attendance basis, formulas, rule versions, rule source URLs, effective dates, applicability, verifier status, and approval identity/time.
 - Employee payslip screen and PDF, including formulas, rule versions, source trace, and separate employee/employer component shares.
 - Owner contribution summary with employee contributions, employer contributions, BIR withholding, and net pay shown in separate columns.
-- Fictional café demo seed: an explicit `DemoCafe:Enabled` setting creates 15 employees, fake masked IDs, attendance for a draft cutoff, and periods in several workflow states. It does not precompute sample peso payroll records. The setting defaults off outside Development.
+- Fictional demo seed: an explicit `DemoCafe:Enabled` setting creates 15 employees, fake masked IDs, attendance for a draft cutoff, and periods in several workflow states. It does not precompute sample peso payroll records. The setting defaults off outside Development. Demo data, fictional.
 - PostgreSQL through Supabase's session pooler, with EF migrations applied at application startup.
 
 ## Architecture
@@ -87,10 +87,6 @@ order by tablename;
 ```
 
 RLS is an additional database boundary. The server connects with its private database credential, and application authorization still enforces employee ownership and released payslip access. Do not expose this connection string to browser code or use it as a client credential.
-
-## First-time account setup and payroll workflow
-
-Use the in-app **How to use this app** guide from the navigation for the complete Owner and Employee walkthrough. Owner access is provisioned by the project administrator through the `Bootstrap__OwnerEmail` and `Bootstrap__OwnerPassword` settings; public registration does not grant Owner permissions. Employees register with their work email, then the Owner creates the employee record using that same email to link it to the account. Once linked, an Employee can view and download only their own released payslips. Owners verify source-backed rules, add employees, create pay periods and attendance, review and approve payroll, then release payslips. This demo is fictional and is not certified payroll software.
 
 ## Run locally
 
