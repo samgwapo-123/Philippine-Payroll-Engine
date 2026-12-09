@@ -1,0 +1,49 @@
+@page "/getting-started"
+@using Microsoft.AspNetCore.Authorization
+
+<PageTitle>Getting started · Payroll Engine</PageTitle>
+<section class="page-head">
+    <p class="eyebrow">Payroll workspace</p>
+    <h1>Getting started</h1>
+    <p class="lead">Choose the steps for your role. A new account does not get Owner access automatically.</p>
+</section>
+
+<div class="guide-content">
+    <AuthorizeView Roles="Owner">
+        <Authorized>
+            <section class="guide-section">
+                <p class="eyebrow">Owner/Admin</p>
+                <h2>Add employees and prepare payroll</h2>
+                <ol class="guide-steps">
+                    <li><strong>Add an employee.</strong> Open <a href="/employees">Employees</a>, enter their name, employee number, and monthly basic pay. To link an employee login, use the email they registered with.</li>
+                    <li><strong>Create a pay period.</strong> Open <a href="/periods">Run payroll</a> and enter the dates, pay date, and working days.</li>
+                    <li><strong>Enter attendance.</strong> On the same page, choose the draft period and record paid days.</li>
+                    <li><strong>Review and release.</strong> Open <a href="/payroll">Payroll review</a>, check the figures and rule status, then use the action enabled for the current state.</li>
+                    <li><strong>Check your results.</strong> Open <a href="/reports">Reports</a> to review approved and released totals.</li>
+                </ol>
+            </section>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Employee">
+        <Authorized>
+            <section class="guide-section">
+                <p class="eyebrow">Employee</p>
+                <h2>Find and understand your payslip</h2>
+                <ol class="guide-steps">
+                    <li>Open <a href="/my-payslips">Payslips</a> to see your released pay statements, newest first.</li>
+                    <li>Gross pay is before employee deductions. Net pay is what remains after deductions.</li>
+                    <li>Open the calculation details to see the figures, rules, and sources. Use Download PDF for a copy.</li>
+                </ol>
+            </section>
+        </Authorized>
+    </AuthorizeView>
+
+    <section class="guide-section">
+        <p class="eyebrow">Account access</p>
+        <h2>How to get the right screen</h2>
+        <p><strong>Employees:</strong> Register at <a href="/Account/Register">Create account</a> with your work email. Ask the Owner/Admin to add your employee record with that same email. Once linked, your Payslips link will appear. Until then, your account has no payroll role, so you will only see this guide.</p>
+        <p><strong>Owner/Admin:</strong> There is no public Owner registration. A project administrator creates Owner access through the configured bootstrap account. Ask your project administrator to set it up; registering a regular account does not grant Owner access.</p>
+        <p class="notice">Demo data, fictional. This app is a payroll computation aid, not a compliance product.</p>
+    </section>
+</div>

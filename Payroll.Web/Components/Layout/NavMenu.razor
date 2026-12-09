@@ -37,6 +37,10 @@
             </Authorized>
         </AuthorizeView>
 
+        <AuthorizeView Roles="Owner">
+            <NotAuthorized><div class="nav-item"><NavLink class="nav-link" href="" Match="NavLinkMatch.All">Home</NavLink></div></NotAuthorized>
+        </AuthorizeView>
+
         <p class="nav-section-label">Workspace</p>
         <div class="nav-item"><NavLink class="nav-link" href="getting-started">Getting started</NavLink></div>
 

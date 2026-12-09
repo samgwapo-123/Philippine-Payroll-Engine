@@ -1953,6 +1953,18 @@ details li + li {
 .nav-advanced { margin: 12px 4px 0; border-top: 1px solid var(--line-strong); padding-top: 8px; }
 .nav-advanced summary { padding: 6px 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
 .nav-advanced .nav-item { margin-left: 8px; }
+.guide-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; max-width: 1040px; }
+.guide-section { min-width: 0; padding: 20px 0; border-top: 1px solid var(--line-strong); }
+.guide-section h2 { margin: 0 0 12px; font-size: var(--fs-lg); font-weight: 500; }
+.guide-section p { margin: 0 0 12px; color: var(--ink-2); }
+.guide-steps { display: grid; gap: 12px; margin: 0; padding-left: 22px; color: var(--ink-2); }
+.guide-steps li { padding-left: 4px; }
+.guide-steps strong { color: var(--ink); font-weight: 500; }
+.password-field { position: relative; }
+.password-field input { padding-right: 84px !important; }
+.password-toggle { position: absolute; z-index: 4; top: 4px; right: 6px; min-width: 56px; min-height: 38px; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--accent); font-size: 13px; cursor: pointer; }
+.password-toggle:hover { background: var(--accent-soft); }
+.password-field:focus-within .password-toggle { top: 5px; }
 .more-details { margin: 12px 0 18px; padding-top: 10px; border-top: 1px solid var(--line); }
 .more-details summary { width: fit-content; padding: 4px 0; color: var(--accent); font-size: var(--fs-sm); cursor: pointer; }
 .more-details[open] summary { margin-bottom: 12px; }
@@ -1963,6 +1975,7 @@ details li + li {
 thead small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; font-weight: 400; }
 html, body { max-width: 100%; overflow-x: clip; }
 @media (max-width: 760px) {
+    .guide-content { grid-template-columns: 1fr; gap: 8px; }
     .help-tour-button { position: absolute; top: 76px; right: 16px; }
     .payroll-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
     .payroll-step { padding-right: 4px; }

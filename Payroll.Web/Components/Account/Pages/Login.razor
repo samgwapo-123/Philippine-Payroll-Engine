@@ -33,9 +33,10 @@
                 <label for="Input.Email" class="form-label">Email</label>
                 <ValidationMessage For="() => Input.Email" class="text-danger" />
             </div>
-            <div class="form-floating mb-3">
+            <div class="form-floating password-field mb-3">
                 <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
                 <label for="Input.Password" class="form-label">Password</label>
+                <button type="button" class="password-toggle" data-password-toggle aria-controls="Input.Password" aria-pressed="false">Show</button>
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
             </div>
             <div class="check-row auth-remember">

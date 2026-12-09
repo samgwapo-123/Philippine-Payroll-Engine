@@ -79,6 +79,18 @@
     show();
   }
   document.addEventListener("click", e => {
+    const passwordButton = e.target.closest("[data-password-toggle]");
+    if (passwordButton) {
+      const field = document.getElementById(passwordButton.getAttribute("aria-controls"));
+      if (field) {
+        const reveal = field.type === "password";
+        field.type = reveal ? "text" : "password";
+        passwordButton.textContent = reveal ? "Hide" : "Show";
+        passwordButton.setAttribute("aria-pressed", String(reveal));
+        field.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (e.target.closest("[data-tour-help]")) start();
     document.querySelectorAll("[data-start-check]").forEach(box => {
       const k = `payroll-check:${user()}:${box.dataset.startCheck}`;

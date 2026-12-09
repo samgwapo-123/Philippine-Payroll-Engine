@@ -41,6 +41,14 @@
         </section>
     </section>
 </Authorized></AuthorizeView>
+<AuthorizeView Roles="Owner,Employee"><NotAuthorized>
+    <section class="home-work account-next-step">
+        <div class="home-title"><div><p class="eyebrow">Account access</p><h2>What happens next</h2></div></div>
+        <p class="home-hint">Employee account? Ask the Owner/Admin to add your employee record using the same email you registered with. Your Payslips link appears after the account is linked.</p>
+        <p class="home-hint">Need Owner access? A project administrator must provision it. Public registration does not grant Owner permissions.</p>
+        <a class="primary-button" href="/getting-started">See setup steps</a>
+    </section>
+</NotAuthorized></AuthorizeView>
 <AuthorizeView Roles="Employee"><Authorized>
     <section class="home-work">
         <div class="home-title">
