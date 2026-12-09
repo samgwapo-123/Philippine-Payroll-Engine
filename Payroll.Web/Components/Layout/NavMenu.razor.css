@@ -164,24 +164,19 @@
     font-weight: 500;
 }
 
-.nav-item ::deep .nav-link.nav-create-account {
+.nav-item ::deep .nav-link.nav-create-account,
+.nav-item ::deep .nav-link.nav-sign-in {
     border: 1px solid var(--accent);
     background: var(--surface);
     color: var(--accent-ink);
     font-weight: 600;
 }
 
-.nav-item ::deep .nav-link.nav-sign-in {
-    border: 1px solid var(--accent);
-    background: var(--accent);
-    color: #fffdf8;
-    font-weight: 600;
-}
-
+.nav-item ::deep .nav-link.nav-create-account:hover,
 .nav-item ::deep .nav-link.nav-sign-in:hover {
     border-color: var(--accent-hover);
-    background: var(--accent-hover);
-    color: #fffdf8;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
 }
 
 .nav-account {
