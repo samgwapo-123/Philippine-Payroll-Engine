@@ -85,8 +85,8 @@
       if (field) {
         const reveal = field.type === "password";
         field.type = reveal ? "text" : "password";
-        passwordButton.querySelector("[data-eye-open]").hidden = reveal;
-        passwordButton.querySelector("[data-eye-closed]").hidden = !reveal;
+        passwordButton.querySelector("[data-eye-open]").hidden = !reveal;
+        passwordButton.querySelector("[data-eye-closed]").hidden = reveal;
         passwordButton.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
         passwordButton.title = reveal ? "Hide password" : "Show password";
         passwordButton.setAttribute("aria-pressed", String(reveal));
