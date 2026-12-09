@@ -19,8 +19,9 @@
         <p class="lead">Review attendance-based pay, verify rule sets, approve immutable entries, then release payslips.</p>
     </div>
 </section>
+<nav class="payroll-steps" aria-label="Payroll steps"><a class="payroll-step" href="/periods"><span>1</span><strong>Pick period</strong></a><a class="payroll-step" href="/periods#attendance"><span>2</span><strong>Enter attendance</strong></a><a class="payroll-step is-current" href="#review"><span>3</span><strong>Review</strong></a><a class="payroll-step is-current" href="#history"><span>4</span><strong>Approve and release</strong></a></nav>
 @if (DemoModeEnabled){<p class="review-notice" role="status"><strong>Demo-only mode is enabled.</strong> The 2026 PhilHealth carry-forward uses the 2025 rate and is <strong>not officially verified</strong>. It must never be used for real payroll.</p>}
-<section class="list-panel run-panel">
+<section id="review" class="list-panel run-panel">
     <div class="section-heading">
         <div><h2>Load a draft cutoff</h2><p>Only cutoffs in Draft can be calculated and reviewed.</p></div>
     </div>
@@ -41,7 +42,7 @@
     }
     @if(message is not null){<p class="form-status" role="status">@message</p>}
 </section>
-<section class="list-panel run-panel history-panel">
+<section id="history" class="list-panel run-panel history-panel">
     <div class="section-heading"><div><h2>Payroll history</h2><p>Approved values are preserved; corrections create linked records.</p></div></div>
     @if(history.Count==0){<div class="empty-state"><h3>No payroll records yet</h3><p>Open a cutoff, save attendance, then submit it for review.</p><a href="/periods">Open pay periods</a></div>}
     else{<div class="table-wrap"><table class="history-table"><thead><tr><th>Period</th><th>Employee</th><th class="money">Gross</th><th class="money">Employee deductions</th><th class="money">Employer contributions</th><th class="money">Net</th><th>State</th><th>Actions</th></tr></thead><tbody>

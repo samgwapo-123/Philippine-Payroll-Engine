@@ -5,10 +5,10 @@
 <PageTitle>Payroll Engine · Payroll you can audit</PageTitle>
 <section class="home-hero">
     <div>
-        <p class="eyebrow">Philippine payroll · Cebu café demo</p>
-        <h1>Payroll you can audit</h1>
-        <p class="lead">A server-side computation aid for a fictional Cebu café. Each result is tied to attendance inputs and dated statutory rules.</p>
-        <p class="notice">Fictional client and demo. Not legally certified payroll or a compliance product.</p>
+        <p class="eyebrow">Philippine payroll · small employers</p>
+        <h1>Payroll, step by step</h1>
+        <p class="lead">Keep employee records, enter attendance, review payroll, and share released payslips in one workspace.</p>
+        <p class="notice">Demo data, fictional. A payroll computation aid, not a compliance product.</p>
     </div>
     <div class="hero-mark" aria-hidden="true">
         <span>PAY PERIOD</span>
@@ -21,16 +21,24 @@
         <div class="home-title">
             <div>
                 <p class="eyebrow">Current work</p>
-                <h2>Payroll desk</h2>
+                <h2>What needs attention</h2>
             </div>
-            <a class="primary-button" href="/periods">Open a cutoff</a>
+            <a class="primary-button" href="/periods">Continue payroll</a>
         </div>
         <div class="desk-table">
             <div><span>Active employees</span><strong>@employeeCount</strong></div>
             <div><span>Draft cutoffs</span><strong>@draftCount</strong></div>
             <div><span>Rules needing verification</span><strong>@unverifiedCount</strong></div>
         </div>
-        <p class="home-hint">Approval is disabled until each effective statutory schedule is source-verified.</p>
+        <p class="home-hint">Next step: open a draft period to enter attendance. Approval is paused when a required rule needs verification.</p>
+        <section class="getting-started-checklist" aria-labelledby="checklist-title">
+            <p class="eyebrow">For first-time Owners</p><h2 id="checklist-title">Getting started</h2>
+            <label><input type="checkbox" data-start-check="employee" /> Add an employee <a href="/employees">Open employees</a></label>
+            <label><input type="checkbox" data-start-check="period" /> Create a pay period <a href="/periods">Open periods</a></label>
+            <label><input type="checkbox" data-start-check="attendance" /> Enter attendance <a href="/periods">Go to attendance</a></label>
+            <label><input type="checkbox" data-start-check="run" /> Review and approve payroll <a href="/payroll">Review payroll</a></label>
+            <label><input type="checkbox" data-start-check="release" /> Release payslips <a href="/payroll">Release payslips</a></label>
+        </section>
     </section>
 </Authorized></AuthorizeView>
 <AuthorizeView Roles="Employee"><Authorized>
@@ -42,7 +50,7 @@
             </div>
             <a class="primary-button" href="/my-payslips">View payslips</a>
         </div>
-        <p class="home-hint">Only statements released by the café owner are available to your account.</p>
+        <p class="home-hint">Only your released payslips appear here.</p>
     </section>
 </Authorized></AuthorizeView>
 @code{private int employeeCount,draftCount,unverifiedCount;protected override async Task OnInitializedAsync(){employeeCount=await Db.Employees.CountAsync(x=>x.Active);draftCount=await Db.PayPeriods.CountAsync(x=>x.State==Payroll.Domain.PayrollState.Draft);unverifiedCount=await Db.StatutoryRules.CountAsync(x=>x.NeedsVerification);}}

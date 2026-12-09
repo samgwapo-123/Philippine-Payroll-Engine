@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Cebu Café Payroll — interface system
+   Philippine payroll workspace — interface system
    A back-office ledger: warm paper, deep green ink, brass verification stamps.
    Typography: serif display, humanist sans body, tabular mono figures.
    ========================================================================== */
@@ -1926,4 +1926,52 @@ details li + li {
     details {
         display: block;
     }
+}
+
+/* Guided work and short, keyboard-friendly screen tours */
+.help-tour-button { position: fixed; top: 12px; right: 16px; z-index: 40; min-height: 36px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.help-tour-button:hover { border-color: var(--accent); color: var(--accent); }
+.payroll-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 24px; padding: 0 0 16px; border-bottom: 1px solid var(--line-strong); }
+.payroll-step { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 0; color: var(--muted); text-decoration: none; }
+.payroll-step span { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); font-family: var(--font-mono); font-size: 12px; }
+.payroll-step strong { font-size: 13px; font-weight: 400; }
+.payroll-step.is-current { color: var(--accent-ink); }
+.payroll-step.is-current span { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.payroll-step.is-current strong { font-weight: 500; }
+.getting-started-checklist { max-width: 800px; margin-top: 28px; padding: 20px 0 0; border-top: 1px solid var(--line-strong); }
+.getting-started-checklist h2 { margin: 0 0 12px; font-size: var(--fs-lg); font-weight: 500; }
+.getting-started-checklist label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; margin: 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-sm); }
+.getting-started-checklist label a { font-size: 12px; }
+.tour-target { position: relative; z-index: 101; outline: 3px solid var(--accent) !important; outline-offset: 4px; border-radius: var(--radius-md); scroll-margin-top: 24px; }
+.tour-dialog { position: fixed; right: 24px; bottom: 24px; z-index: 102; width: min(400px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line-strong); border-top: 4px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: 0 12px 32px rgba(30,36,31,.18); }
+.tour-dialog-head,.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-dialog-head [data-tour-count] { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.tour-dialog button:not(.primary-button) { padding: 6px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tour-dialog h2 { margin: 14px 0 6px; font-size: 20px; }
+.tour-dialog p { margin-bottom: 16px; color: var(--ink-2); }
+.tour-actions { justify-content: flex-end; }
+.nav-advanced { margin: 12px 4px 0; border-top: 1px solid var(--line-strong); padding-top: 8px; }
+.nav-advanced summary { padding: 6px 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.nav-advanced .nav-item { margin-left: 8px; }
+.more-details { margin: 12px 0 18px; padding-top: 10px; border-top: 1px solid var(--line); }
+.more-details summary { width: fit-content; padding: 4px 0; color: var(--accent); font-size: var(--fs-sm); cursor: pointer; }
+.more-details[open] summary { margin-bottom: 12px; }
+.more-details label { margin: 0 0 14px !important; }
+.table-search { display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 0 22px 12px; color: var(--ink-2); font-size: var(--fs-sm); }
+.table-search input { width: min(100%, 280px); min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; }
+.search-empty { margin: 0 22px 14px; color: var(--muted); font-size: var(--fs-sm); }
+thead small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; font-weight: 400; }
+html, body { max-width: 100%; overflow-x: clip; }
+@media (max-width: 760px) {
+    .help-tour-button { position: absolute; top: 76px; right: 16px; }
+    .payroll-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
+    .payroll-step { padding-right: 4px; }
+    .payroll-step strong { font-size: 12px; }
+    .getting-started-checklist { padding-top: 16px; }
+    .table-search { align-items: stretch; flex-direction: column; margin: 0 16px 12px; gap: 4px; }
+    .table-search input { width: 100%; }
+    .search-empty { margin-right: 16px; margin-left: 16px; }
+    .getting-started-checklist label { grid-template-columns: 20px minmax(0, 1fr); padding: 8px 0; }
+    .getting-started-checklist label a { grid-column: 2; }
+    .tour-dialog { right: 16px; bottom: 16px; }
 }
