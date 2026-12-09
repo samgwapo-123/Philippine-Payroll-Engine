@@ -37,6 +37,11 @@
     background: var(--paper);
 }
 
+.top-row .help-tour-button {
+    position: static;
+    flex: 0 0 auto;
+}
+
 .workspace-note,
 .workspace-meta {
     display: flex;
@@ -176,6 +181,12 @@
     }
 
     .top-row {
+        display: flex;
+        min-height: 48px;
+        padding: 0 16px;
+    }
+
+    .workspace-note {
         display: none;
     }
 
@@ -192,6 +203,14 @@
 }
 
 @media (max-width: 560px) {
+    .top-row {
+        justify-content: flex-end;
+    }
+
+    .workspace-meta {
+        display: none;
+    }
+
     .content {
         padding: 16px 16px 32px;
     }

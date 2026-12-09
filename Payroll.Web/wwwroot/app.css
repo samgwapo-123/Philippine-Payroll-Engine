@@ -1929,7 +1929,7 @@ details li + li {
 }
 
 /* Guided work and short, keyboard-friendly screen tours */
-.help-tour-button { position: fixed; top: 12px; right: 16px; z-index: 40; min-height: 36px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.help-tour-button { min-height: 36px; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
 .help-tour-button:hover { border-color: var(--accent); color: var(--accent); }
 .payroll-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 24px; padding: 0 0 16px; border-bottom: 1px solid var(--line-strong); }
 .payroll-step { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 0; color: var(--muted); text-decoration: none; }
@@ -1976,7 +1976,6 @@ thead small { display: block; margin-top: 3px; color: var(--muted); font-size: 1
 html, body { max-width: 100%; overflow-x: clip; }
 @media (max-width: 760px) {
     .guide-content { grid-template-columns: 1fr; gap: 8px; }
-    .help-tour-button { position: absolute; top: 76px; right: 16px; }
     .payroll-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
     .payroll-step { padding-right: 4px; }
     .payroll-step strong { font-size: 12px; }
