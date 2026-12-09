@@ -1459,6 +1459,51 @@ details li + li {
     line-height: 1.5;
 }
 
+.demo-credentials {
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface-muted);
+}
+
+.demo-credentials__note {
+    margin: 0 0 10px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+}
+
+.demo-credentials dl {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.demo-credentials dl > div {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+}
+
+.demo-credentials dt {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+}
+
+.demo-credentials dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.demo-credentials code {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+}
+
 .auth-card hr {
     display: none;
 }

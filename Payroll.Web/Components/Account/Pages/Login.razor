@@ -27,6 +27,19 @@
             <DataAnnotationsValidator />
             <h2>Use a local account</h2>
             <p class="auth-hint">Owner and employee accounts sign in from the same form.</p>
+            <aside class="demo-credentials" aria-label="Owner demo account">
+                <p class="demo-credentials__note">Use this account for Owner demo purposes only</p>
+                <dl>
+                    <div>
+                        <dt>Email</dt>
+                        <dd><code>owner@demo.local</code></dd>
+                    </div>
+                    <div>
+                        <dt>Password</dt>
+                        <dd><code>Owner#2026Demo</code></dd>
+                    </div>
+                </dl>
+            </aside>
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
                 <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username webauthn" aria-required="true" placeholder="name@example.com" />
