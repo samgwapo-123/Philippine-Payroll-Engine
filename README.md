@@ -7,7 +7,7 @@ A web-based Philippine payroll computation aid for small employers. Owners can m
 ## Project links
 
 - **Source code:** [GitHub repository](https://github.com/samgwapo-123/Philippine-Payroll-Engine)
-- **Live application:** Not currently deployed. Deployment instructions for Render are provided below.
+- **Live application:** [philippine-payroll-engine.onrender.com](https://philippine-payroll-engine.onrender.com)
 
 ## Features
 
@@ -92,7 +92,7 @@ Configure the following values in Render's environment settings:
 | `DemoCafe__EmployeePassword` | Strong, unique password for the optional demo Employee. |
 | `DataProtection__UseDatabase` | Set to `true` to persist authentication keys in PostgreSQL. |
 
-Render supplies the `PORT` value. Keep database credentials and account passwords in the hosting provider's secret settings, never in source control. After deployment, use the Render service URL as the live application URL and confirm that `/healthz` returns HTTP 200.
+Render supplies the `PORT` value. Keep database credentials and account passwords in the hosting provider's secret settings, never in source control. The live application is available at [https://philippine-payroll-engine.onrender.com](https://philippine-payroll-engine.onrender.com). Confirm that `/healthz` returns HTTP 200 after deployment.
 
 A free hosting service is suitable for demos only: it may sleep or restart, and must not be used with real employee or payroll data. Database-backed Data Protection keys preserve sign-in cookies across restarts; active Blazor sessions may need to reconnect after a restart.
 
@@ -115,3 +115,4 @@ The tests cover payroll domain behavior, rule verification gates, workflow and s
 ## License
 
 No license has been specified for this repository. All rights remain with the project author unless a license is added.
+
